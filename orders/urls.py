@@ -354,8 +354,16 @@ urlpatterns = [
     # ==========================
     # Inventory - Conversor de Alimentos
     # ==========================
-    path("inventory/conversions/history/", views.conversion_history, name="conversion_history"),
-    path("api/recipe-executions/", views.api_recipe_executions, name="api_recipe_executions"),
+    path(
+        "inventory/conversions/history/",
+        views.conversion_history,
+        name="conversion_history",
+    ),
+    path(
+        "api/recipe-executions/",
+        views.api_recipe_executions,
+        name="api_recipe_executions",
+    ),
     path("inventory/convert/recipe/", views.recipe_converter, name="recipe_converter"),
     path("inventory/convert/manual/", views.manual_converter, name="manual_converter"),
     path("inventory/convert/", views.food_converter, name="food_converter"),
@@ -525,6 +533,11 @@ urlpatterns = [
     # ==========================
     path(
         "pos/table/<int:table_id>/invoice/", views.invoice_table, name="invoice_table"
+    ),
+    path(
+        "pos/table/<int:table_id>/pre-invoice/",
+        views.pre_invoice_table,
+        name="pre_invoice_table",
     ),
     path("invoices/", views.invoice_list, name="invoice_list"),
     path("invoices/<int:invoice_id>/print/", views.print_invoice, name="print_invoice"),

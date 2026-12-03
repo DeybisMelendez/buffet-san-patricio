@@ -60,7 +60,7 @@
         </style>
     </head>
     <body>
-        {% include "includes/_print_toolbar.html" with print_toolbar_back_url=back_url print_toolbar_back_label="Volver" %}
+        {% include "includes/_print_toolbar.html" with print_toolbar_back_url=back_url print_toolbar_back_label="Volver a Mesas" %}
         <div class="print-ticket">
         <div class="text-center mb-2">
             <img src="{% static 'logo.png' %}"
@@ -150,9 +150,37 @@
         </div>
         </div><!-- /.print-ticket -->
         <script>
+            // URL a la que se vuelve al terminar la impresion (o al cancelarla).
+            var PRINT_REDIRECT_URL = "{{ back_url|default:'/pos/' }}";
+
+            // Evita redirecciones repetidas si el evento se dispara varias veces.
+            var redirected = false;
+
+            function redirectAfterPrint() {
+                if (redirected) {
+                    return;
+                }
+                redirected = true;
+                window.location.href = PRINT_REDIRECT_URL;
+            }
+
             window.onload = function() {
                 window.print();
             };
+
+            // Se dispara al terminar o cancelar el dialogo de impresion.
+            window.onafterprint = function() {
+                redirectAfterPrint();
+            };
+
+            // Respaldo para navegadores que no soportan onafterprint:
+            // se detecta el fin de la impresion via el evento 'print'.
+            var printMedia = window.matchMedia('print');
+            printMedia.addEventListener('change', function(event) {
+                if (!event.matches) {
+                    redirectAfterPrint();
+                }
+            });
         </script>
     </body>
 </html>

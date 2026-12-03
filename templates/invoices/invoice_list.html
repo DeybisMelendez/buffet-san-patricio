@@ -4,7 +4,25 @@
 {% block extra_css %}
     <style>
     .gridjs-wrapper { box-shadow: none; }
-    .gridjs-table { width: 100%; }
+    .gridjs-table { width: 100%; font-size: 0.875rem; }
+    .gridjs-th, .gridjs-td { padding: 0.5rem; white-space: nowrap; }
+    #invoices_grid .gridjs-table { table-layout: auto; }
+
+    /* En tablet (iPad mini, vertical y horizontal) se ocultan Atendio y Cajero */
+    @media (max-width: 1199.98px) {
+        #invoices_grid .gridjs-th:nth-child(4),
+        #invoices_grid .gridjs-td:nth-child(4),
+        #invoices_grid .gridjs-th:nth-child(5),
+        #invoices_grid .gridjs-td:nth-child(5) {
+            display: none;
+        }
+
+        #invoices_grid .gridjs-th,
+        #invoices_grid .gridjs-td {
+            padding: 0.375rem 0.4rem;
+            font-size: 0.8125rem;
+        }
+    }
     </style>
 {% endblock %}
 {% block body %}
@@ -19,11 +37,11 @@
             <div class="card-body">
                 <form method="get">
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label">Desde:</label>
                             <input type="datetime-local" name="start" value="{{ start|date:'Y-m-d\\TH:i' }}" class="form-control">
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label">Hasta:</label>
                             <input type="datetime-local" name="end" value="{{ end|date:'Y-m-d\\TH:i' }}" class="form-control">
                         </div>
@@ -95,8 +113,9 @@
                 sort: false,
                 formatter: function(cell) {
                     return gridjs.html(
-                        '<a href="/invoices/' + cell + '/print/" class="btn btn-sm btn-primary" target="_blank">' +
-                        '<i class="material-icons">print</i> Imprimir</a>'
+                        '<a href="/invoices/' + cell + '/print/" class="btn btn-sm btn-primary" target="_blank" title="Imprimir" aria-label="Imprimir">' +
+                        '<i class="material-icons">print</i>' +
+                        '<span class="d-none d-lg-inline ms-1">Imprimir</span></a>'
                     );
                 }
             }
