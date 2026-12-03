@@ -4,9 +4,15 @@
 {% block body %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="h4 mb-0">Nueva Comanda - Mesa {{ table.name }}</h1>
-        <button type="submit" form="orderForm" class="btn btn-primary" id="createOrderBtn">
-            <i class="material-icons">check</i> Crear Comanda
-        </button>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- Cambiar de mesa: lleva a la lista de mesas para elegir otra -->
+            <a href="{% url 'table_list' %}" class="btn btn-outline-secondary" id="changeTableBtn">
+                <i class="material-icons">table_restaurant</i> Cambiar Mesa
+            </a>
+            <button type="submit" form="orderForm" class="btn btn-primary" id="createOrderBtn">
+                <i class="material-icons">check</i> Crear Comanda
+            </button>
+        </div>
     </div>
 
     <form id="orderForm" method="post">
@@ -597,6 +603,27 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!hasItems) {
                 event.preventDefault();
                 alert('Selecciona al menos un producto para crear la comanda.');
+            }
+        });
+    }
+
+    // Boton "Cambiar Mesa": avisa si ya se agregaron productos, porque
+    // al cambiar de mesa los productos seleccionados se pierden.
+    var changeTableBtn = document.getElementById('changeTableBtn');
+    if (changeTableBtn) {
+        changeTableBtn.addEventListener('click', function(event) {
+            var hasItems = document.querySelector('#order-items-container input[name^="product_"]');
+
+            if (hasItems) {
+                var confirmed = confirm(
+                    'Ya agregaste productos a esta comanda. ' +
+                    'Si cambias de mesa se perderan. ' +
+                    'Deseas continuar?'
+                );
+
+                if (!confirmed) {
+                    event.preventDefault();
+                }
             }
         });
     }

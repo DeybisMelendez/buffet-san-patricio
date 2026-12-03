@@ -114,7 +114,14 @@ def table_list(request):
         )
         table_data.append({"table": table, "total_due": total_due})
 
-    return render(request, "pos/table_list.html", {"table_data": table_data})
+    # Estado de la caja: solo se muestra el aviso si NO hay un turno abierto
+    cash_register_open = CashRegister.get_active() is not None
+
+    return render(
+        request,
+        "pos/table_list.html",
+        {"table_data": table_data, "cash_register_open": cash_register_open},
+    )
 
 
 @login_required
@@ -216,6 +223,15 @@ def mark_table_paid(request, table_id):
 def create_order(request, table_id):
     """Crea una nueva comanda para una mesa."""
     table = get_object_or_404(Table, id=table_id)
+
+    # No se puede comandar si no hay una caja abierta
+    if not CashRegister.get_active():
+        messages.error(
+            request,
+            " No puedes comandar sin una caja abierta. Abre un turno en 'Caja' antes de comandar.",
+        )
+        return redirect("table_list")
+
     products = Product.objects.all().order_by("category__name", "name")
     categories = ProductCategory.objects.all().order_by("name")
     context = {"table": table, "products": products, "categories": categories}
@@ -3005,6 +3021,59 @@ def invoice_table(request, table_id):
 
 
 @login_required
+@user_passes_test(user_can_invoice)
+def pre_invoice_table(request, table_id):
+    """Muestra una pre-factura imprimible (no fiscal) de una mesa.
+
+    No crea factura, no marca las ordenes como pagadas ni afecta la caja.
+    Sirve para cobrar al cliente antes de generar la factura definitiva.
+    """
+    table = get_object_or_404(Table, id=table_id)
+    orders = Order.objects.filter(table=table, is_paid=False).prefetch_related(
+        "orderitem_set__product"
+    )
+
+    if not orders.exists():
+        messages.info(request, f" No hay comandas pendientes para {table.name}.")
+        return redirect("table_orders", table_id=table.id)
+
+    consolidated = {}
+    waiter = None
+    for order in orders:
+        if waiter is None:
+            waiter = order.user
+        for item in order.orderitem_set.all():
+            key = item.product.id
+            if key in consolidated:
+                consolidated[key]["quantity"] += item.quantity
+                consolidated[key]["total"] += item.quantity * item.product.price
+            else:
+                consolidated[key] = {
+                    "product": item.product,
+                    "quantity": item.quantity,
+                    "unit_price": item.product.price,
+                    "total": item.quantity * item.product.price,
+                }
+
+    items_list = list(consolidated.values())
+    total = sum(item["total"] for item in items_list)
+
+    return render(
+        request,
+        "invoices/print_pre_invoice.html",
+        {
+            "table": table,
+            "items": items_list,
+            "total": total,
+            "company": BUSINESS_INFO,
+            "generated_at": timezone.localtime(timezone.now()),
+            "waiter": waiter,
+            "back_url": reverse("invoice_table", args=[table.id]),
+        },
+    )
+
+
+@login_required
 @user_passes_test(user_can_cashier)
 def update_invoice_payment(request, invoice_id):
     """Actualiza el tipo de pago de una factura PENDIENTE y la marca como cobrada."""
@@ -3209,7 +3278,9 @@ def print_invoice(request, invoice_id):
             "invoice": invoice,
             "items": items,
             "company": company,
-            "back_url": reverse("cash_register_list"),
+            # Al terminar de imprimir se vuelve a la lista de mesas,
+            # igual que el boton "Cambiar Mesa" de la vista de comanda.
+            "back_url": reverse("table_list"),
         },
     )
 

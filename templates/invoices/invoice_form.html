@@ -40,13 +40,21 @@
             </div>
         </div>
         {% if is_cashier %}
-            <form method="post" class="card" data-invoice-form data-invoice-custom data-total="{{ total }}">
+            <form method="post"
+                  class="card"
+                  data-invoice-form
+                  data-invoice-custom
+                  data-total="{{ total }}">
                 {% csrf_token %}
                 <div class="card-body">
                     <h5 class="card-title">Confirmar Factura</h5>
                     <div class="mb-3">
                         <label class="form-label" for="notes">Notas (opcional)</label>
-                        <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Agregar nota sobre la factura..."></textarea>
+                        <textarea class="form-control"
+                                  id="notes"
+                                  name="notes"
+                                  rows="2"
+                                  placeholder="Agregar nota sobre la factura..."></textarea>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="payment_type">Tipo de Pago</label>
@@ -62,29 +70,45 @@
                     </div>
                     <div class="mb-3" data-show-if-efectivo>
                         <label class="form-label" for="amount_received">Monto Recibido (C$)</label>
-                        <input type="text" class="form-control form-control-lg text-end fw-bold"
-                               id="amount_received" name="amount_received"
-                               value="{{ total|floatformat:2 }}" readonly
-                               inputmode="none" autocomplete="off"
-                               style="cursor: pointer;">
+                        <input type="text"
+                               class="form-control form-control-lg text-end fw-bold"
+                               id="amount_received"
+                               name="amount_received"
+                               value="{{ total|floatformat:2 }}"
+                               readonly
+                               inputmode="none"
+                               autocomplete="off"
+                               style="cursor: pointer">
                         <div class="form-text">Toca el monto para cambiarlo (por vuelto). Por defecto es el total de la factura.</div>
                     </div>
-                    <div class="alert alert-secondary" id="change-container" style="display: none;">
+                    <div class="alert alert-secondary"
+                         id="change-container"
+                         style="display: none">
                         <strong>Cambio:</strong> C$ <span id="change-amount">0.00</span>
                     </div>
-                    <div class="alert alert-warning" id="amount-warning" style="display: none;">
+                    <div class="alert alert-warning" id="amount-warning" style="display: none">
                         <i class="material-icons me-1">warning</i>
                         <span id="amount-warning-text"></span>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-success" data-submit-credit>
                             <i class="material-icons">save</i>
                             <span>Guardar como Credito</span>
                         </button>
-                        <button type="submit" class="btn btn-success" data-submit-cash style="display: none;">
+                        <button type="submit"
+                                class="btn btn-success"
+                                data-submit-cash
+                                style="display: none">
                             <i class="material-icons">payments</i>
                             <span>Cobrar y Generar Factura</span>
                         </button>
+                        <a href="{% url 'pre_invoice_table' table.id %}"
+                           target="_blank"
+                           rel="noopener"
+                           class="btn btn-outline-primary">
+                            <i class="material-icons">receipt_long</i>
+                            <span>Pre-factura</span>
+                        </a>
                         <a href="{% url 'table_orders' table.id %}" class="btn btn-secondary">Cancelar</a>
                     </div>
                 </div>
@@ -100,84 +124,132 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="notes">Notas (opcional)</label>
-                        <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Agregar nota sobre la factura..."></textarea>
+                        <textarea class="form-control"
+                                  id="notes"
+                                  name="notes"
+                                  rows="2"
+                                  placeholder="Agregar nota sobre la factura..."></textarea>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="material-icons">save</i> Guardar como Credito
                         </button>
+                        <a href="{% url 'pre_invoice_table' table.id %}"
+                           target="_blank"
+                           rel="noopener"
+                           class="btn btn-outline-primary">
+                            <i class="material-icons">receipt_long</i> Pre-factura
+                        </a>
                         <a href="{% url 'table_orders' table.id %}" class="btn btn-secondary">Volver</a>
                     </div>
                 </div>
             </form>
         {% endif %}
     </div>
-
     <!-- ==================== Modal de monto recibido ==================== -->
-    <div class="modal fade" id="amountModal" tabindex="-1" aria-labelledby="amountModalLabel" aria-hidden="true">
+    <div class="modal fade"
+         id="amountModal"
+         tabindex="-1"
+         aria-labelledby="amountModalLabel"
+         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="amountModalLabel">Monto Recibido</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <p class="text-body-secondary mb-3">
                         Total a pagar: <strong>C$ {{ total|floatformat:2|intcomma }}</strong>
                     </p>
-
                     <!-- Monto (solo lectura, se cambia con el teclado numerico) -->
                     <div class="text-center mb-3">
-                        <input type="text" class="form-control form-control-lg text-center fw-bold"
-                               id="amountInput" value="" placeholder="0.00" readonly
-                               inputmode="none" autocomplete="off" aria-live="polite">
+                        <input type="text"
+                               class="form-control form-control-lg text-center fw-bold"
+                               id="amountInput"
+                               value=""
+                               placeholder="0.00"
+                               readonly
+                               inputmode="none"
+                               autocomplete="off"
+                               aria-live="polite">
                     </div>
-
                     <!-- Teclado numerico tactil con decimales -->
                     <div class="row g-2" id="amount-keypad">
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="1">1</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="1">1</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="2">2</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="2">2</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="3">3</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="3">3</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="4">4</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="4">4</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="5">5</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="5">5</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="6">6</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="6">6</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="7">7</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="7">7</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="8">8</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="8">8</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="9">9</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="9">9</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="clear" aria-label="Borrar todo">C</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="clear"
+                                    aria-label="Borrar todo">C</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="0">0</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="0">0</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="dot" aria-label="Punto decimal">.</button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="dot"
+                                    aria-label="Punto decimal">.</button>
                         </div>
                         <div class="col-4">
-                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="backspace" aria-label="Borrar ultimo digito">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="backspace"
+                                    aria-label="Borrar ultimo digito">
                                 <i class="material-icons">backspace</i>
                             </button>
                         </div>
                     </div>
-
                     <div class="mt-3 d-flex justify-content-between align-items-center">
                         <span class="text-body-secondary">Cambio</span>
                         <span class="fs-5 fw-semibold" id="modal-change-amount">C$ 0.00</span>
@@ -185,15 +257,16 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary btn-lg flex-grow-1" id="amountConfirmBtn">Aceptar</button>
+                    <button type="button"
+                            class="btn btn-primary btn-lg flex-grow-1"
+                            id="amountConfirmBtn">Aceptar</button>
                 </div>
             </div>
         </div>
     </div>
 {% endblock %}
-
 {% block extra_css %}
-<style>
+    <style>
     /* Teclado numerico tactil: botones grandes para uso con el dedo */
     .amount-key {
         min-height: 3.75rem;
@@ -207,11 +280,18 @@
     .amount-key:active {
         transform: scale(0.95);
     }
-</style>
-{% endblock %}
 
+    /* En pantallas bajas (iPad mini horizontal) el teclado se reduce para caber completo */
+    @media (max-height: 800px) {
+        .amount-key {
+            min-height: 3rem;
+            font-size: 1.25rem;
+        }
+    }
+    </style>
+{% endblock %}
 {% block extra_js %}
-<script>
+    <script>
 document.addEventListener('DOMContentLoaded', function() {
     var form = document.querySelector('[data-invoice-form]');
     if (!form) return;
@@ -426,5 +506,5 @@ document.addEventListener('DOMContentLoaded', function() {
 
     updateVisibility();
 });
-</script>
+    </script>
 {% endblock %}
