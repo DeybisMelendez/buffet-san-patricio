@@ -22,23 +22,25 @@
 {% endblock %}
 {% block body %}
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
             <h1 class="mb-0">Comandar</h1>
             <a href="{% url 'order_history' %}" class="btn btn-outline-secondary btn-sm">
                 <i class="material-icons">history</i> Historial de Comandas
             </a>
         </div>
-        {% if user|has_group:"Cajero" or user|has_group:"Supervisor" or user|is_administrador or user.is_superuser %}
-            <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
-                <i class="material-icons me-2">point_of_sale</i>
-                <span>Para cobrar debes tener una caja abierta. Ve a <a href="{% url 'cash_register_list' %}">Caja</a> para abrir un turno.</span>
-            </div>
+        {% if not cash_register_open %}
+            {% if user|has_group:"Cajero" or user|has_group:"Supervisor" or user|is_administrador or user.is_superuser %}
+                <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+                    <i class="material-icons me-2">point_of_sale</i>
+                    <span>Para cobrar debes tener una caja abierta. Ve a <a href="{% url 'cash_register_list' %}">Caja</a> para abrir un turno.</span>
+                </div>
+            {% endif %}
         {% endif %}
-        <div class="row row-cols-1 row-cols-md-2 g-3">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
             {% for item in table_data %}
                 <div class="col">
                     <div class="card h-100 table-card">
-                        <div class="card-header d-flex justify-content-between align-items-center">
+                        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <h5 class="mb-0">
                                 <i class="material-icons text-primary">table_restaurant</i> Mesa {{ item.table.name }}
                             </h5>
@@ -55,10 +57,18 @@
                         </div>
                         <div class="card-footer">
                             <div class="d-grid gap-2">
-                                <a href="{% url 'create_order' item.table.id %}"
-                                   class="btn btn-primary btn-lg d-flex align-items-center justify-content-center gap-2">
-                                    <i class="material-icons">add</i> Comanda
-                                </a>
+                                {% if cash_register_open %}
+                                    <a href="{% url 'create_order' item.table.id %}"
+                                       class="btn btn-primary btn-lg d-flex align-items-center justify-content-center gap-2">
+                                        <i class="material-icons">add</i> Comanda
+                                    </a>
+                                {% else %}
+                                    <span class="btn btn-primary btn-lg disabled d-flex align-items-center justify-content-center gap-2"
+                                          aria-disabled="true"
+                                          title="Abre un turno en Caja antes de comandar">
+                                        <i class="material-icons">add</i> Comanda
+                                    </span>
+                                {% endif %}
                                 <div class="d-flex gap-2">
                                     <a href="{% url 'table_orders' item.table.id %}"
                                        class="btn btn-outline-secondary btn-lg flex-fill d-flex align-items-center justify-content-center gap-1">
