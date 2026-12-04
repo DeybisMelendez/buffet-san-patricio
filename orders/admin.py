@@ -1,10 +1,26 @@
 from django.contrib import admin
 
-from .models import (CashRegister, DispatchArea, FoodRecipe, FoodRecipeItem,
-                     Ingredient, IngredientMovement, Invoice, InvoiceItem,
-                     Order, OrderItem, Product, ProductCategory,
-                     ProductIngredient, Purchase, PurchaseItem, RecipeExecutionReport,
-                     Supplier, Table, Warehouse)
+from .models import (
+    CashRegister,
+    DispatchArea,
+    FoodRecipe,
+    FoodRecipeItem,
+    Ingredient,
+    IngredientMovement,
+    Invoice,
+    InvoiceItem,
+    Order,
+    OrderItem,
+    Product,
+    ProductCategory,
+    ProductIngredient,
+    Purchase,
+    PurchaseItem,
+    RecipeExecutionReport,
+    Supplier,
+    Table,
+    Warehouse,
+)
 
 
 @admin.register(Table)
@@ -38,9 +54,10 @@ class ProductIngredientInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "dispatch_area", "price")
+    list_display = ("name", "category", "dispatch_area", "price", "sort_order")
     search_fields = ("name",)
     list_filter = ("category",)
+    ordering = ("sort_order", "name")
     inlines = [ProductIngredientInline]
 
 

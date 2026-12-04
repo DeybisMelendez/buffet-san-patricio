@@ -2,7 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block body %}
     <div class="container">
-        <h1 class="mb-4">{{ title }}        </h1>
+        <h1 class="mb-4">{{ title }}</h1>
         <div class="card">
             <div class="card-body">
                 <form method="post">
@@ -54,7 +54,21 @@
                                placeholder="0.00">
                     </div>
                     <div class="mb-3">
-                        <button type="submit" class="btn btn-primary"><i class="material-icons">save</i> Guardar Producto</button>
+                        <label for="sort_order" class="form-label">Índice</label>
+                        <input type="number"
+                               id="sort_order"
+                               name="sort_order"
+                               step="10"
+                               min="0"
+                               value="{% if product %}{{ product.sort_order }}{% endif %}"
+                               class="form-control"
+                               placeholder="Ej: 10">
+                        <div class="form-text">Orden dentro del área. Si se deja vacío al crear, se asigna automáticamente.</div>
+                    </div>
+                    <div class="mb-3">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="material-icons">save</i> Guardar Producto
+                        </button>
                         <a href="{% url 'product_list' %}" class="btn btn-secondary"><i class="material-icons">arrow_back</i> Cancelar</a>
                     </div>
                 </form>
