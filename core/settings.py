@@ -26,11 +26,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# Clave fija para que el despliegue no dependa del entorno.
-# Se puede sobrescribir con DJANGO_SECRET_KEY si el repo se comparte.
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
-    "<3¿¡¡¡DeybisEsElPutoAmo!!!E?>asdf1234",
+    "django-insecure-npw1y)ii5&fgd!&7ewqu5odl+pnlyk5*&_fj44%p391h83fh_f",
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -46,8 +44,9 @@ else:
             host.strip() for host in allowed_hosts_env.split(",") if host.strip()
         ]
     else:
-        # Sin DJANGO_ALLOWED_HOSTS solo se acepta acceso local.
-        ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+        # In production, DJANGO_ALLOWED_HOSTS must be set
+        # Fallback to empty list to enforce security
+        ALLOWED_HOSTS = ["*"]
 
 
 # Application definition

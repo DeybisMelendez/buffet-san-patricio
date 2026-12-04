@@ -137,6 +137,4 @@ GitHub.sublime-settings
 !.vscode/extensions.json 
 .history
 
-# Secretos locales
 .secret
-secret.txt
