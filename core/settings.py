@@ -26,8 +26,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# Sin fallback: el proyecto no arranca si falta la clave en .secret.
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+# Clave fija para que el despliegue no dependa del entorno.
+# Se puede sobrescribir con DJANGO_SECRET_KEY si el repo se comparte.
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "<3¿¡¡¡DeybisEsElPutoAmo!!!E?>asdf1234",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "True"
