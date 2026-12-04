@@ -232,7 +232,7 @@ def create_order(request, table_id):
         )
         return redirect("table_list")
 
-    products = Product.objects.all().order_by("category__name", "name")
+    products = Product.objects.all().order_by("category__name", "sort_order", "name")
     categories = ProductCategory.objects.all().order_by("name")
     context = {"table": table, "products": products, "categories": categories}
 
@@ -1243,13 +1243,19 @@ def sales_report_by_product(request):
         .select_related(
             "product",
         )
-        .values("product__name", "product__dispatch_area__name")
+        .values(
+            "product__name",
+            "product__dispatch_area__name",
+            "product__sort_order",
+        )
         .annotate(
             total_qty=Sum("quantity"),
             total_sales=Sum(F("quantity") * F("product__price")),
             price=F("product__price"),
         )
-        .order_by("product__dispatch_area__name", "product__name")
+        .order_by(
+            "product__dispatch_area__name", "product__sort_order", "product__name"
+        )
     )
 
     # Total general del rango
@@ -1288,13 +1294,19 @@ def export_sales_by_product_csv(request):
             order__is_paid=True, order__created_at__range=(start, end)
         )
         .select_related("product")
-        .values("product__name", "product__dispatch_area__name")
+        .values(
+            "product__name",
+            "product__dispatch_area__name",
+            "product__sort_order",
+        )
         .annotate(
             total_qty=Sum("quantity"),
             total_sales=Sum(F("quantity") * F("product__price")),
             price=F("product__price"),
         )
-        .order_by("product__dispatch_area__name", "product__name")
+        .order_by(
+            "product__dispatch_area__name", "product__sort_order", "product__name"
+        )
     )
 
     response = HttpResponse(content_type="text/csv")
@@ -1334,12 +1346,15 @@ def api_sales_today(request):
             "product__name",
             "product__dispatch_area__name",
             "product__price",
+            "product__sort_order",
         )
         .annotate(
             total_qty=Sum("quantity"),
             total_sales=Sum(F("quantity") * F("product__price")),
         )
-        .order_by("product__dispatch_area__name", "product__name")
+        .order_by(
+            "product__dispatch_area__name", "product__sort_order", "product__name"
+        )
     )
 
     data = [
@@ -1571,7 +1586,12 @@ def api_sales_by_product(request):
             order__is_paid=True, order__created_at__range=(start, end)
         )
         .select_related("product", "product__dispatch_area")
-        .values("product__name", "product__dispatch_area__name", "product__price")
+        .values(
+            "product__name",
+            "product__dispatch_area__name",
+            "product__price",
+            "product__sort_order",
+        )
         .annotate(
             total_qty=Sum("quantity"),
             total_sales=Sum(F("quantity") * F("product__price")),
@@ -1584,29 +1604,31 @@ def api_sales_by_product(request):
         queryset = queryset.filter(product__name__icontains=search)
 
     sort = request.GET.get("sort", "")
+    sort_fields = {
+        "sort_order": "product__sort_order",
+        "dispatch_area": "product__dispatch_area__name",
+        "product": "product__name",
+        "price": "product__price",
+        "quantity": "total_qty",
+        "total": "total_sales",
+    }
+    sort_field = None
     if sort:
         try:
             field, direction = sort.split(",")
-            sort_field = field
-            if field == "dispatch_area":
-                sort_field = "product__dispatch_area__name"
-            elif field == "product":
-                sort_field = "product__name"
-            elif field == "price":
-                sort_field = "product__price"
-            elif field == "quantity":
-                sort_field = "total_qty"
-            elif field == "total":
-                sort_field = "total_sales"
-            if direction == "desc":
-                sort_field = f"-{sort_field}"
-            queryset = queryset.order_by(sort_field)
+            if field in sort_fields:
+                sort_field = sort_fields[field]
+                if direction == "desc":
+                    sort_field = f"-{sort_field}"
         except ValueError:
-            queryset = queryset.order_by(
-                "product__dispatch_area__name", "product__name"
-            )
+            sort_field = None
+
+    if sort_field:
+        queryset = queryset.order_by(sort_field)
     else:
-        queryset = queryset.order_by("product__dispatch_area__name", "product__name")
+        queryset = queryset.order_by(
+            "product__dispatch_area__name", "product__sort_order", "product__name"
+        )
 
     page, limit = parse_pagination(request)
 
@@ -1614,6 +1636,7 @@ def api_sales_by_product(request):
         items = list(queryset)
         data = [
             {
+                "sort_order": i["product__sort_order"],
                 "dispatch_area": i["product__dispatch_area__name"] or "Sin área",
                 "product": i["product__name"],
                 "price": float(i["price"]),
@@ -1631,6 +1654,7 @@ def api_sales_by_product(request):
 
     data = [
         {
+            "sort_order": i["product__sort_order"],
             "dispatch_area": i["product__dispatch_area__name"] or "Sin área",
             "product": i["product__name"],
             "price": float(i["price"]),
@@ -1753,12 +1777,7 @@ def api_orders_report(request):
 @user_passes_test(user_can_manage_menu)
 def product_list(request):
     """Lista todos los productos."""
-    products = (
-        Product.objects.all()
-        .select_related("category", "dispatch_area")
-        .order_by("name")
-    )
-    return render(request, "menu/product_list.html", {"products": products})
+    return render(request, "menu/product_list.html")
 
 
 @login_required
@@ -1773,16 +1792,27 @@ def product_create(request):
         category_id = request.POST.get("category") or None
         dispatch_area_id = request.POST.get("dispatch_area") or None
         price = request.POST.get("price")
+        sort_order_raw = request.POST.get("sort_order")
+        try:
+            sort_order = (
+                int(sort_order_raw) if sort_order_raw not in (None, "") else None
+            )
+        except ValueError:
+            sort_order = None
 
         if not name or not price:
             messages.error(request, " Nombre y precio son obligatorios.")
         else:
             try:
+                if sort_order is None:
+                    last_product = Product.objects.order_by("-sort_order").first()
+                    sort_order = (last_product.sort_order if last_product else 0) + 10
                 product = Product.objects.create(
                     name=name,
                     category_id=category_id,
                     dispatch_area_id=dispatch_area_id,
                     price=Decimal(price),
+                    sort_order=sort_order,
                 )
                 messages.success(
                     request, f" Producto '{product.name}' creado exitosamente."
@@ -1815,6 +1845,13 @@ def product_edit(request, product_id):
         category_id = request.POST.get("category") or None
         dispatch_area_id = request.POST.get("dispatch_area") or None
         price = request.POST.get("price")
+        sort_order_raw = request.POST.get("sort_order")
+        try:
+            sort_order = (
+                int(sort_order_raw) if sort_order_raw not in (None, "") else None
+            )
+        except ValueError:
+            sort_order = None
 
         if not name or not price:
             messages.error(request, " Nombre y precio son obligatorios.")
@@ -1824,6 +1861,8 @@ def product_edit(request, product_id):
                 product.category_id = category_id
                 product.dispatch_area_id = dispatch_area_id
                 product.price = Decimal(price)
+                if sort_order is not None:
+                    product.sort_order = sort_order
                 product.save()
                 messages.success(
                     request, f" Producto '{product.name}' actualizado exitosamente."
@@ -2718,21 +2757,66 @@ def api_ingredients(request):
 
 @login_required
 def api_products(request):
-    """API endpoint que retorna lista de productos en formato JSON para Grid.js."""
-    products = Product.objects.select_related("category", "dispatch_area").order_by(
-        "name"
-    )
-    data = [
-        {
-            "id": p.id,
-            "name": p.name,
-            "category": p.category.name if p.category else None,
-            "dispatch_area": p.dispatch_area.name if p.dispatch_area else None,
-            "price": float(p.price),
+    """API JSON: Lista de productos con paginación para Grid.js."""
+    queryset = Product.objects.select_related("category", "dispatch_area")
+
+    search = request.GET.get("search", "").strip()
+    if search:
+        queryset = queryset.filter(
+            Q(name__icontains=search)
+            | Q(category__name__icontains=search)
+            | Q(dispatch_area__name__icontains=search)
+        )
+
+    sort = request.GET.get("sort", "")
+    sort_fields = {
+        "sort_order": "sort_order",
+        "name": "name",
+        "category": "category__name",
+        "dispatch_area": "dispatch_area__name",
+        "price": "price",
+    }
+    sort_field = None
+    if sort:
+        try:
+            field, direction = sort.split(",")
+            if field in sort_fields:
+                sort_field = sort_fields[field]
+                if direction == "desc":
+                    sort_field = f"-{sort_field}"
+        except ValueError:
+            sort_field = None
+
+    if sort_field:
+        queryset = queryset.order_by(sort_field)
+    else:
+        queryset = queryset.order_by("sort_order", "name")
+
+    def serialize(product):
+        return {
+            "id": product.id,
+            "name": product.name,
+            "category": product.category.name if product.category else None,
+            "dispatch_area": (
+                product.dispatch_area.name if product.dispatch_area else None
+            ),
+            "price": float(product.price),
+            "sort_order": product.sort_order,
         }
-        for p in products
-    ]
-    return JsonResponse(data, safe=False)
+
+    page, limit = parse_pagination(request)
+
+    if limit == 0:
+        data = [serialize(product) for product in queryset]
+        return JsonResponse({"count": len(data), "results": data}, safe=False)
+
+    total = queryset.count()
+    start = (page - 1) * limit
+    end = start + limit
+    items = list(queryset[start:end])
+    data = [serialize(product) for product in items]
+
+    return JsonResponse({"count": total, "results": data}, safe=False)
 
 
 @login_required

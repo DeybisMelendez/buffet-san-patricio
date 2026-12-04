@@ -74,6 +74,12 @@ class Product(SoftDeleteModel):
         DispatchArea, on_delete=models.SET_NULL, null=True, blank=True
     )
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    sort_order = models.PositiveIntegerField(
+        default=0, db_index=True, verbose_name="Índice"
+    )
+
+    class Meta:
+        ordering = ["sort_order", "name"]
 
     def __str__(self):
         return self.name
@@ -186,9 +192,7 @@ class RecipeExecutionReport(models.Model):
     raw_materials_used = models.JSONField(
         default=list, verbose_name="Materiales consumidos"
     )
-    products_created = models.JSONField(
-        default=list, verbose_name="Productos creados"
-    )
+    products_created = models.JSONField(default=list, verbose_name="Productos creados")
     notes = models.TextField(blank=True, default="", verbose_name="Notas")
     created_by = models.ForeignKey(
         "auth.User", on_delete=models.SET_NULL, null=True, related_name="conversions"
