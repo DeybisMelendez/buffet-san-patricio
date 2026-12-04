@@ -15,7 +15,7 @@
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Filtros</h5>
-                <a href="{% url 'export_sales_by_product_csv' %}?start={{ start|date:'Y-m-d\\TH:i' }}&end={{ end|date:'Y-m-d\\TH:i' }}"
+                <a href="{% url 'export_sales_by_product_csv' %}?start={{ start|date:'Y-m-d\TH:i' }}&end={{ end|date:'Y-m-d\TH:i' }}"
                    class="btn btn-primary btn-sm"><i class="material-icons">download</i> Descargar CSV</a>
             </div>
             <div class="card-body">
@@ -23,11 +23,17 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Desde:</label>
-                            <input type="datetime-local" name="start" value="{{ start|date:'Y-m-d\\TH:i' }}" class="form-control">
+                            <input type="datetime-local"
+                                   name="start"
+                                   value="{{ start|date:'Y-m-d\TH:i' }}"
+                                   class="form-control">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Hasta:</label>
-                            <input type="datetime-local" name="end" value="{{ end|date:'Y-m-d\\TH:i' }}" class="form-control">
+                            <input type="datetime-local"
+                                   name="end"
+                                   value="{{ end|date:'Y-m-d\TH:i' }}"
+                                   class="form-control">
                         </div>
                     </div>
                     <div class="mt-3">
@@ -50,7 +56,7 @@
     </div>
 {% endblock %}
 {% block extra_js %}
-<script>
+    <script>
 (function() {
     'use strict';
 
@@ -67,10 +73,16 @@
 
     container.innerHTML = '';
 
-    var apiBase = '/api/sales-by-product/?start={{ start|date:"Y-m-d\\TH:i" }}&end={{ end|date:"Y-m-d\\TH:i" }}';
+    function appendParam(url, key, value) {
+        var separator = url.indexOf('?') === -1 ? '?' : '&';
+        return url + separator + key + '=' + encodeURIComponent(value);
+    }
+
+    var apiBase = '/api/sales-by-product/?start={{ start|date:"Y-m-d\TH:i" }}&end={{ end|date:"Y-m-d\TH:i" }}';
 
     var grid = new gridjs.Grid({
         columns: [
+            { name: 'Índice', id: 'sort_order', sort: { enabled: true } },
             { name: 'Área', id: 'dispatch_area', sort: { enabled: true } },
             { name: 'Producto', id: 'product', sort: { enabled: true } },
             {
@@ -95,38 +107,71 @@
             url: apiBase,
             then: function(data) {
                 return data.results.map(function(s) {
-                    return [s.dispatch_area, s.product, s.price, s.quantity, s.total];
+                    return [s.sort_order, s.dispatch_area, s.product, s.price, s.quantity, s.total];
                 });
             },
             total: function(data) { return data.count; }
         },
-        sort: { enabled: true },
+        sort: {
+            enabled: true,
+            multiColumn: false,
+            server: {
+                url: function(prev, columns) {
+                    if (!columns.length) return prev;
+                    var sortFields = ['sort_order', 'dispatch_area', 'product', 'price', 'quantity', 'total'];
+                    var column = columns[0];
+                    var field = sortFields[column.index];
+                    if (!field) return prev;
+                    var direction = column.direction === 1 ? 'asc' : 'desc';
+                    return appendParam(prev, 'sort', field + ',' + direction);
+                }
+            }
+        },
         pagination: {
             enabled: true,
             limit: 25,
             limits: [10, 25, 50, 100],
             server: {
                 url: function(prev, page, limit) {
-                    var url = new URL(apiBase, window.location.origin);
-                    url.searchParams.set('limit', limit);
-                    url.searchParams.set('offset', page * limit);
-                    return url.toString();
+                    var url = appendParam(prev, 'limit', limit);
+                    return appendParam(url, 'offset', page * limit);
                 }
             },
             summary: true,
             labels: { first: '«', last: '»', prev: '‹', next: '›' }
         },
-        language: 'es-ES'
+        language: {
+            search: { placeholder: 'Buscar producto...' },
+            sort: {
+                sortAsc: 'Ordenar de forma ascendente',
+                sortDesc: 'Ordenar de forma descendente'
+            },
+            pagination: {
+                previous: 'Anterior',
+                next: 'Siguiente',
+                navigate: function(page, pages) {
+                    return 'Página ' + page + ' de ' + pages;
+                },
+                page: function(page) {
+                    return 'Página ' + page;
+                },
+                showing: 'Mostrando',
+                of: 'de',
+                to: 'a',
+                results: 'resultados'
+            },
+            loading: 'Cargando...',
+            noRecordsFound: 'No se encontraron productos',
+            error: 'Ocurrió un error al cargar los datos'
+        }
     }).render(container);
 
-    grid.on('ready', function() {
-        GridUtils.addToolbar('grid-toolbar', 'sales_by_product', 'ventas_por_producto');
-    });
+    GridUtils.addToolbar('grid-toolbar', 'sales_by_product', 'ventas_por_producto');
 
     grid.on('error', function(err) {
         console.error('GridJS error:', err);
         GridUtils.showError('sales_by_product', 'Error al cargar los datos. Por favor recargue la página.');
     });
 })();
-</script>
+    </script>
 {% endblock %}
