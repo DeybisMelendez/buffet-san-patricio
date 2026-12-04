@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 
@@ -222,10 +222,22 @@ class IngredientMovement(models.Model):
         self.ingredient.add_stock(self.quantity)
 
     def save(self, *args, **kwargs):
-        is_new = self.pk is None
+        previous = None
+        if self.pk:
+            previous = (
+                IngredientMovement.objects.filter(pk=self.pk)
+                .values_list("quantity", flat=True)
+                .first()
+            )
         super().save(*args, **kwargs)
-        if is_new:
+        if previous is None:
             self.apply_movement()
+        elif previous != self.quantity:
+            self.ingredient.add_stock(self.quantity - previous)
+
+    def delete(self, *args, **kwargs):
+        self.ingredient.add_stock(-self.quantity)
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         tipo = "Ingreso" if self.quantity >= 0 else "Salida"
@@ -259,17 +271,39 @@ class OrderItem(models.Model):
         return self.quantity * self.product.price
 
     def save(self, *args, **kwargs):
+        previous_quantity = 0
+        if self.pk:
+            previous_quantity = (
+                OrderItem.objects.filter(pk=self.pk)
+                .values_list("quantity", flat=True)
+                .first()
+                or 0
+            )
         super().save(*args, **kwargs)
 
-        for prod_ing in ProductIngredient.objects.filter(product=self.product):
-            total_required = prod_ing.quantity * Decimal(self.quantity)
+        delta = self.quantity - previous_quantity
+        if not delta:
+            return
 
+        for prod_ing in ProductIngredient.objects.filter(product=self.product):
+            total_required = prod_ing.quantity * Decimal(delta)
             IngredientMovement.objects.create(
                 ingredient=prod_ing.ingredient,
                 quantity=-total_required,
                 user=self.order.user,
                 reason=f"Uso en {self.product.name}, Comanda #{self.order.id}",
             )
+
+    def delete(self, *args, **kwargs):
+        for prod_ing in ProductIngredient.objects.filter(product=self.product):
+            total_required = prod_ing.quantity * Decimal(self.quantity)
+            IngredientMovement.objects.create(
+                ingredient=prod_ing.ingredient,
+                quantity=total_required,
+                user=self.order.user,
+                reason=f"Reversión de {self.product.name}, Comanda #{self.order.id}",
+            )
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name} (Comanda #{self.order.id})"
@@ -306,6 +340,14 @@ class Invoice(models.Model):
         blank=True,
         related_name="invoices_cashed",
     )
+    cash_register = models.ForeignKey(
+        "CashRegister",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+        verbose_name="Turno de caja",
+    )
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     payment_type = models.CharField(
@@ -335,12 +377,21 @@ class Invoice(models.Model):
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        if not self.invoice_number:
-            last_invoice = Invoice.objects.order_by("-invoice_number").first()
-            self.invoice_number = (
-                (last_invoice.invoice_number + 1) if last_invoice else 1
-            )
-        super().save(*args, **kwargs)
+        if self.invoice_number:
+            return super().save(*args, **kwargs)
+
+        # Reintenta con un savepoint si dos cobros chocan por el mismo número.
+        for _ in range(5):
+            try:
+                with transaction.atomic():
+                    last_invoice = Invoice.objects.order_by("-invoice_number").first()
+                    self.invoice_number = (
+                        (last_invoice.invoice_number + 1) if last_invoice else 1
+                    )
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                self.invoice_number = None
+        raise IntegrityError("No se pudo asignar un número de factura único.")
 
     @property
     def change_amount(self):

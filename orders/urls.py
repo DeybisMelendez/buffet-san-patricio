@@ -16,18 +16,12 @@ urlpatterns = [
     # ==========================
     path("pos/", views.table_list, name="table_list"),
     path("pos/table/<int:table_id>/", views.table_orders, name="table_orders"),
-    path(
-        "pos/table/<int:table_id>/pay/", views.mark_table_paid, name="mark_table_paid"
-    ),
     path("pos/table/<int:table_id>/new/", views.create_order, name="create_order"),
     path("pos/order/<int:order_id>/", views.order_detail, name="order_detail"),
     path("pos/order/<int:order_id>/edit/", views.edit_order, name="edit_order"),
     path("pos/order/<int:order_id>/print/", views.print_order, name="print_order"),
     # Alias para compatibilidad
     path("mesa/<int:table_id>/", views.table_orders, name="table_orders_alt"),
-    path(
-        "mesa/<int:table_id>/pagar/", views.mark_table_paid, name="mark_table_paid_alt"
-    ),
     path("mesa/<int:table_id>/nueva/", views.create_order, name="create_order_alt"),
     path("orden/<int:order_id>/", views.order_detail, name="order_detail_alt"),
     path("orden/<int:order_id>/editar/", views.edit_order, name="edit_order_alt"),
@@ -511,16 +505,13 @@ urlpatterns = [
     # ==========================
     # API Grid.js - Endpoints JSON
     # ==========================
-    path("api/ingredients/", views.api_ingredients, name="api_ingredients"),
     path("api/products/", views.api_products, name="api_products"),
     path("api/categories/", views.api_categories, name="api_categories"),
     path("api/dispatch-areas/", views.api_dispatch_areas, name="api_dispatch_areas"),
     path("api/tables/", views.api_tables, name="api_tables"),
     path("api/warehouses/", views.api_warehouses, name="api_warehouses"),
-    path("api/orders/", views.api_orders, name="api_orders"),
     path("api/movements/", views.api_movements, name="api_movements"),
     path("api/inventory/", views.api_inventory, name="api_inventory"),
-    path("api/sales-today/", views.api_sales_today, name="api_sales_today"),
     path(
         "api/sales-by-product/", views.api_sales_by_product, name="api_sales_by_product"
     ),

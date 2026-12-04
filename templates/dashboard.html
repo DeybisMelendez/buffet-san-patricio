@@ -3,7 +3,9 @@
 {% block title %}Dashboard - Resumen General{% endblock %}
 {% block body %}
     <div class="container">
-        <h1 class="mb-1"><i class="material-icons">dashboard</i> Dashboard - Resumen General</h1>
+        <h1 class="mb-1">
+            <i class="material-icons">dashboard</i> Dashboard - Resumen General
+        </h1>
         <p class="text-body-secondary mb-4">
             Resumen visual adaptado a tu rol:
             {% if is_admin %}
@@ -121,6 +123,14 @@
     </div>
 {% endblock %}
 {% block extra_js %}
+    {{ sales_labels|json_script:"sales-labels" }}
+    {{ sales_data|json_script:"sales-data" }}
+    {{ area_labels|json_script:"area-labels" }}
+    {{ area_data|json_script:"area-data" }}
+    {{ stock_labels|json_script:"stock-labels" }}
+    {{ stock_data|json_script:"stock-data" }}
+    {{ orders_labels|json_script:"orders-labels" }}
+    {{ orders_data|json_script:"orders-data" }}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
     <script>
         // Ventas últimos 7 días
@@ -129,10 +139,10 @@
             const salesChart = new Chart(salesCtx, {
                 type: 'line',
                 data: {
-                     labels: {{ sales_labels|safe }},
+                     labels: JSON.parse(document.getElementById('sales-labels').textContent),
                     datasets: [{
                         label: 'Ventas (C$)',
-                         data: {{ sales_data|safe }},
+                         data: JSON.parse(document.getElementById('sales-data').textContent),
                         borderColor: 'rgb(75, 192, 192)',
                         backgroundColor: 'rgba(75, 192, 192, 0.2)',
                         tension: 0.4,
@@ -165,10 +175,10 @@
             const areaChart = new Chart(areaCtx, {
                 type: 'bar',
                 data: {
-                     labels: {{ area_labels|safe }},
+                     labels: JSON.parse(document.getElementById('area-labels').textContent),
                     datasets: [{
                         label: 'Ventas (C$)',
-                         data: {{ area_data|safe }},
+                         data: JSON.parse(document.getElementById('area-data').textContent),
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
                             'rgba(54, 162, 235, 0.7)',
@@ -205,10 +215,10 @@
             const stockChart = new Chart(stockCtx, {
                 type: 'doughnut',
                 data: {
-                     labels: {{ stock_labels|safe }},
+                     labels: JSON.parse(document.getElementById('stock-labels').textContent),
                     datasets: [{
                         label: 'Stock Actual',
-                         data: {{ stock_data|safe }},
+                         data: JSON.parse(document.getElementById('stock-data').textContent),
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
                             'rgba(54, 162, 235, 0.7)',
@@ -235,10 +245,10 @@
             const ordersChart = new Chart(ordersCtx, {
                 type: 'pie',
                 data: {
-                     labels: {{ orders_labels|safe }},
+                     labels: JSON.parse(document.getElementById('orders-labels').textContent),
                     datasets: [{
                         label: 'Órdenes Pendientes',
-                         data: {{ orders_data|safe }},
+                         data: JSON.parse(document.getElementById('orders-data').textContent),
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
                             'rgba(54, 162, 235, 0.7)',

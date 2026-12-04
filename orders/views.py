@@ -1,5 +1,4 @@
 import csv
-import unicodedata
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -8,6 +7,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
+from django.db.models.functions import TruncDate
 from django.forms import modelformset_factory
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,12 +18,18 @@ from core.config import BUSINESS_INFO
 from users.utils import (
     has_valid_role,
     user_can_add_inventory_movement,
+    user_can_cashier,
+    user_can_invoice,
+    user_can_manage_cash_register,
     user_can_manage_food_recipes,
     user_can_manage_inventory_full,
     user_can_manage_menu,
+    user_can_manage_tables,
     user_can_mark_paid,
     user_can_use_food_converter,
     user_can_view_inventory,
+    user_can_view_invoices,
+    user_can_view_menu,
     user_can_view_reports,
     user_can_view_sales_report,
 )
@@ -62,19 +68,28 @@ def parse_date_range(request):
     start_str = request.GET.get("start")
     end_str = request.GET.get("end")
 
+    today = timezone.localtime().date()
+    start = timezone.make_aware(datetime.combine(today, time.min))
+    end = timezone.make_aware(datetime.combine(today, time.max))
+
     if start_str and end_str:
-        start = datetime.strptime(start_str, date_format)
-        end = datetime.strptime(end_str, date_format)
-    else:
-        today = datetime.today().date()
-        start = datetime.combine(today, time.min)
-        end = datetime.combine(today, time.max)
+        try:
+            start = timezone.make_aware(datetime.strptime(start_str, date_format))
+            end = timezone.make_aware(datetime.strptime(end_str, date_format))
+        except ValueError:
+            pass
     return start, end
 
 
 def parse_pagination(request):
     """Obtiene page y limit desde GET, convirtiendo offset de GridJS a page."""
-    limit = int(request.GET.get("limit", 25) or 25)
+    try:
+        limit = int(request.GET.get("limit", 25) or 25)
+    except ValueError:
+        limit = 25
+    if limit < 0:
+        limit = 25
+
     offset = request.GET.get("offset")
     if offset is not None:
         try:
@@ -100,19 +115,17 @@ def parse_pagination(request):
 def table_list(request):
     """Muestra todas las mesas y su total pendiente."""
     tables = Table.objects.all().order_by("name")
-    table_data = []
-    for table in tables:
-        total_due = (
-            Order.objects.filter(table=table, is_paid=False)
-            .annotate(
-                order_total=Sum(
-                    F("orderitem__quantity") * F("orderitem__product__price")
-                )
-            )
-            .aggregate(total=Sum("order_total"))["total"]
-            or 0
-        )
-        table_data.append({"table": table, "total_due": total_due})
+
+    totals = (
+        Order.objects.filter(is_paid=False)
+        .values("table_id")
+        .annotate(total=Sum(F("orderitem__quantity") * F("orderitem__product__price")))
+    )
+    totals_by_table = {row["table_id"]: row["total"] or 0 for row in totals}
+    table_data = [
+        {"table": table, "total_due": totals_by_table.get(table.id, 0)}
+        for table in tables
+    ]
 
     # Estado de la caja: solo se muestra el aviso si NO hay un turno abierto
     cash_register_open = CashRegister.get_active() is not None
@@ -135,82 +148,6 @@ def table_orders(request, table_id):
         .order_by("-created_at")
     )
     return render(request, "pos/table_orders.html", {"table": table, "orders": orders})
-
-
-@login_required
-@user_passes_test(user_can_mark_paid)
-def mark_table_paid(request, table_id):
-    """Marca todas las órdenes no pagadas de una mesa como pagadas y genera factura."""
-    table = get_object_or_404(Table, id=table_id)
-    orders = Order.objects.filter(table=table, is_paid=False).prefetch_related(
-        "orderitem_set__product"
-    )
-
-    if not orders.exists():
-        messages.info(request, f" No hay comandas pendientes para {table.name}.")
-        return redirect("table_list")
-
-    with transaction.atomic():
-        subtotal = Decimal("0")
-        items_data = []
-
-        for order in orders:
-            for item in order.orderitem_set.all():
-                line_total = item.quantity * item.product.price
-                subtotal += line_total
-                items_data.append(
-                    {
-                        "product": item.product,
-                        "quantity": item.quantity,
-                        "unit_price": item.product.price,
-                        "total": line_total,
-                    }
-                )
-
-        if not items_data:
-            messages.warning(request, " No hay productos para facturar.")
-            return redirect("table_orders", table_id=table.id)
-
-        active_register = CashRegister.get_active()
-        if not active_register:
-            messages.error(
-                request,
-                " No hay una caja abierta. Abre un turno en 'Caja' antes de facturar.",
-            )
-            return redirect("table_orders", table_id=table.id)
-
-        cashier = active_register.user
-
-        invoice = Invoice.objects.create(
-            table=table,
-            user=request.user,
-            cashier=cashier,
-            subtotal=subtotal,
-            total=subtotal,
-            payment_type="EFECTIVO",
-        )
-
-        for item_data in items_data:
-            InvoiceItem.objects.create(
-                invoice=invoice,
-                product=item_data["product"],
-                quantity=item_data["quantity"],
-                unit_price=item_data["unit_price"],
-                total=item_data["total"],
-            )
-
-        orders.update(is_paid=True)
-
-        active_register.total_contado += subtotal
-        active_register.total_sales += subtotal
-        active_register.save()
-
-    messages.success(
-        request,
-        f" Factura #{invoice.invoice_number} generada por C$ {subtotal:.2f}",
-    )
-
-    return redirect("table_list")
 
 
 # ==========================
@@ -268,15 +205,6 @@ def order_detail(request, order_id):
     """Muestra el detalle de una comanda."""
     order = get_object_or_404(Order, id=order_id)
     items = order.orderitem_set.select_related("product")
-
-    if request.method == "POST" and request.POST.get("action") == "mark_paid":
-        if not order.is_paid:
-            order.is_paid = True
-            order.save()
-            messages.success(request, f" Comanda #{order.id} marcada como pagada.")
-        else:
-            messages.info(request, f" La comanda #{order.id} ya estaba pagada.")
-        return redirect("table_list")
 
     return render(
         request,
@@ -472,6 +400,92 @@ def purchase_ingredients(request):
     )
 
 
+def _parse_factor(request):
+    """Lee el factor del POST y devuelve None si no es un número mayor a cero."""
+    try:
+        factor = Decimal(request.POST.get("factor", "1"))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return factor if factor > 0 else None
+
+
+def _apply_recipe_conversion(request, recipe, factor, create_report=False, notes=""):
+    """Aplica una receta validando todo el stock antes de mover inventario.
+
+    Devuelve un mensaje de error, o None si la conversión se aplicó completa.
+    """
+    items = list(recipe.items.select_related("ingredient"))
+    ingredients_by_id = {}
+    required = {}
+    for item in items:
+        ingredients_by_id[item.ingredient_id] = item.ingredient
+        if item.is_input:
+            qty = item.quantity * factor
+            required[item.ingredient_id] = (
+                required.get(item.ingredient_id, Decimal("0")) + qty
+            )
+
+    for ingredient_id, qty in required.items():
+        ingredient = ingredients_by_id[ingredient_id]
+        if ingredient.stock_quantity < qty:
+            return (
+                f"Stock insuficiente para {ingredient.name}. "
+                f"Tienes {ingredient.stock_quantity} {ingredient.unit}."
+            )
+
+    raw_materials_used = []
+    products_created = []
+    total_produced = Decimal("0")
+
+    with transaction.atomic():
+        for item in items:
+            qty = item.quantity * factor
+            if item.is_input:
+                IngredientMovement.objects.create(
+                    ingredient=item.ingredient,
+                    quantity=-qty,
+                    user=request.user,
+                    reason=f"Conversión: {recipe.name} (entrada)",
+                )
+                raw_materials_used.append(
+                    {
+                        "id": item.ingredient.id,
+                        "name": item.ingredient.name,
+                        "quantity": float(qty),
+                        "unit": item.ingredient.unit,
+                    }
+                )
+            else:
+                IngredientMovement.objects.create(
+                    ingredient=item.ingredient,
+                    quantity=qty,
+                    user=request.user,
+                    reason=f"Conversión: {recipe.name} (salida)",
+                )
+                products_created.append(
+                    {
+                        "id": item.ingredient.id,
+                        "name": item.ingredient.name,
+                        "quantity": float(qty),
+                        "unit": item.ingredient.unit,
+                    }
+                )
+                total_produced += qty
+
+        if create_report:
+            RecipeExecutionReport.objects.create(
+                recipe=recipe,
+                is_manual=False,
+                quantity_produced=total_produced,
+                raw_materials_used=raw_materials_used,
+                products_created=products_created,
+                notes=notes,
+                created_by=request.user,
+            )
+
+    return None
+
+
 @login_required
 @user_passes_test(user_can_use_food_converter)
 def food_converter(request):
@@ -480,41 +494,23 @@ def food_converter(request):
     recipes = FoodRecipe.objects.filter(is_active=True)
 
     if request.method == "POST":
-        recipe_id = request.POST.get("recipe")
-        factor = Decimal(request.POST.get("factor", "1"))
+        factor = _parse_factor(request)
+        if factor is None:
+            messages.error(request, " El factor debe ser un número mayor a cero.")
+            return redirect("food_converter")
 
         try:
-            recipe = FoodRecipe.objects.get(id=recipe_id, is_active=True)
-        except FoodRecipe.DoesNotExist:
+            recipe = FoodRecipe.objects.get(
+                id=request.POST.get("recipe"), is_active=True
+            )
+        except (FoodRecipe.DoesNotExist, ValueError):
             messages.error(request, " Receta no encontrada.")
             return redirect("food_converter")
 
-        with transaction.atomic():
-            for item in recipe.items.all():
-                qty = item.quantity * factor
-
-                if item.is_input:
-                    if item.ingredient.stock_quantity < qty:
-                        messages.error(
-                            request,
-                            f" Stock insuficiente para {item.ingredient.name}. "
-                            f"Tienes {item.ingredient.stock_quantity} {item.ingredient.unit}.",
-                        )
-                        return redirect("food_converter")
-
-                    IngredientMovement.objects.create(
-                        ingredient=item.ingredient,
-                        quantity=-qty,
-                        user=request.user,
-                        reason=f"Conversión: {recipe.name} (entrada)",
-                    )
-                else:
-                    IngredientMovement.objects.create(
-                        ingredient=item.ingredient,
-                        quantity=qty,
-                        user=request.user,
-                        reason=f"Conversión: {recipe.name} (salida)",
-                    )
+        error = _apply_recipe_conversion(request, recipe, factor)
+        if error:
+            messages.error(request, f" {error}")
+            return redirect("food_converter")
 
         messages.success(request, f" Conversión '{recipe.name}' aplicada exitosamente.")
         return redirect("food_converter")
@@ -679,77 +675,34 @@ def api_recipe_executions(request):
 @login_required
 @user_passes_test(user_can_use_food_converter)
 def recipe_converter(request):
-    """Conversor de ingredientes por receta guardada."""
+    """Conversor de ingredientes por receta guardada (deja historial)."""
     ingredients = Ingredient.objects.all().order_by("name")
     recipes = FoodRecipe.objects.filter(is_active=True)
 
     if request.method == "POST":
-        recipe_id = request.POST.get("recipe")
-        factor = Decimal(request.POST.get("factor", "1"))
+        factor = _parse_factor(request)
+        if factor is None:
+            messages.error(request, " El factor debe ser un número mayor a cero.")
+            return redirect("recipe_converter")
 
         try:
-            recipe = FoodRecipe.objects.get(id=recipe_id, is_active=True)
-        except FoodRecipe.DoesNotExist:
+            recipe = FoodRecipe.objects.get(
+                id=request.POST.get("recipe"), is_active=True
+            )
+        except (FoodRecipe.DoesNotExist, ValueError):
             messages.error(request, " Receta no encontrada.")
             return redirect("recipe_converter")
 
-        with transaction.atomic():
-            raw_materials_used = []
-            products_created = []
-            total_produced = Decimal("0")
-
-            for item in recipe.items.all():
-                qty = item.quantity * factor
-
-                if item.is_input:
-                    if item.ingredient.stock_quantity < qty:
-                        messages.error(
-                            request,
-                            f" Stock insuficiente para {item.ingredient.name}. "
-                            f"Tienes {item.ingredient.stock_quantity} {item.ingredient.unit}.",
-                        )
-                        return redirect("recipe_converter")
-
-                    IngredientMovement.objects.create(
-                        ingredient=item.ingredient,
-                        quantity=-qty,
-                        user=request.user,
-                        reason=f"Conversión: {recipe.name} (entrada)",
-                    )
-                    raw_materials_used.append(
-                        {
-                            "id": item.ingredient.id,
-                            "name": item.ingredient.name,
-                            "quantity": float(qty),
-                            "unit": item.ingredient.unit,
-                        }
-                    )
-                else:
-                    IngredientMovement.objects.create(
-                        ingredient=item.ingredient,
-                        quantity=qty,
-                        user=request.user,
-                        reason=f"Conversión: {recipe.name} (salida)",
-                    )
-                    products_created.append(
-                        {
-                            "id": item.ingredient.id,
-                            "name": item.ingredient.name,
-                            "quantity": float(qty),
-                            "unit": item.ingredient.unit,
-                        }
-                    )
-                    total_produced += qty
-
-            RecipeExecutionReport.objects.create(
-                recipe=recipe,
-                is_manual=False,
-                quantity_produced=total_produced,
-                raw_materials_used=raw_materials_used,
-                products_created=products_created,
-                notes=request.POST.get("notes", ""),
-                created_by=request.user,
-            )
+        error = _apply_recipe_conversion(
+            request,
+            recipe,
+            factor,
+            create_report=True,
+            notes=request.POST.get("notes", ""),
+        )
+        if error:
+            messages.error(request, f" {error}")
+            return redirect("recipe_converter")
 
         messages.success(request, f" Conversión '{recipe.name}' aplicada exitosamente.")
         return redirect("recipe_converter")
@@ -768,23 +721,25 @@ def manual_converter(request):
     ingredients = Ingredient.objects.all().order_by("name")
 
     if request.method == "POST":
-        inputs = []
-        outputs = []
+        inputs = {}
+        outputs = {}
 
         for key, value in request.POST.items():
-            if key.startswith("ing_"):
-                row_id = key.replace("ing_", "")
-                try:
-                    ing_id = int(value)
-                    qty = Decimal(request.POST.get(f"qty_{row_id}", "0"))
-                    direction = request.POST.get(f"dir_{row_id}", "")
-                    if qty > 0 and direction:
-                        if direction == "input":
-                            inputs.append((ing_id, qty))
-                        elif direction == "output":
-                            outputs.append((ing_id, qty))
-                except Exception:
-                    pass
+            if not key.startswith("ing_"):
+                continue
+            row_id = key.replace("ing_", "")
+            try:
+                ing_id = int(value)
+                qty = Decimal(request.POST.get(f"qty_{row_id}", "0"))
+            except (InvalidOperation, TypeError, ValueError):
+                continue
+            direction = request.POST.get(f"dir_{row_id}", "")
+            if qty <= 0:
+                continue
+            if direction == "input":
+                inputs[ing_id] = inputs.get(ing_id, Decimal("0")) + qty
+            elif direction == "output":
+                outputs[ing_id] = outputs.get(ing_id, Decimal("0")) + qty
 
         if not inputs:
             messages.error(
@@ -796,24 +751,32 @@ def manual_converter(request):
             messages.error(request, " Debes agregar al menos un ingrediente de salida.")
             return redirect("manual_converter")
 
+        ingredients_by_id = {
+            ing.id: ing
+            for ing in Ingredient.objects.filter(id__in=set(inputs) | set(outputs))
+        }
+
+        for ing_id, qty in inputs.items():
+            ing = ingredients_by_id.get(ing_id)
+            if not ing:
+                continue
+            if ing.stock_quantity < qty:
+                messages.error(
+                    request,
+                    f" Stock insuficiente para {ing.name}. "
+                    f"Tienes {ing.stock_quantity} {ing.unit}.",
+                )
+                return redirect("manual_converter")
+
         with transaction.atomic():
             raw_materials_used = []
             products_created = []
             total_produced = Decimal("0")
 
-            for ing_id, qty in inputs:
-                try:
-                    ing = Ingredient.objects.get(id=ing_id)
-                except Ingredient.DoesNotExist:
+            for ing_id, qty in inputs.items():
+                ing = ingredients_by_id.get(ing_id)
+                if not ing:
                     continue
-
-                if ing.stock_quantity < qty:
-                    messages.error(
-                        request,
-                        f" Stock insuficiente para {ing.name}. "
-                        f"Tienes {ing.stock_quantity} {ing.unit}.",
-                    )
-                    return redirect("manual_converter")
 
                 IngredientMovement.objects.create(
                     ingredient=ing,
@@ -830,10 +793,9 @@ def manual_converter(request):
                     }
                 )
 
-            for ing_id, qty in outputs:
-                try:
-                    ing = Ingredient.objects.get(id=ing_id)
-                except Ingredient.DoesNotExist:
+            for ing_id, qty in outputs.items():
+                ing = ingredients_by_id.get(ing_id)
+                if not ing:
                     continue
 
                 IngredientMovement.objects.create(
@@ -1229,12 +1191,8 @@ def export_movements_csv(request):
     return response
 
 
-@login_required
-@user_passes_test(user_can_view_sales_report)
-def sales_report_by_product(request):
-    """Reporte de ventas por producto (filtrable por fecha)."""
-    start, end = parse_date_range(request)
-
+def get_sales_by_product_report_data(start, end):
+    """Obtiene los items y totales del reporte de ventas por producto."""
     # Filtramos solo órdenes pagadas en el rango seleccionado
     items = (
         OrderItem.objects.filter(
@@ -1273,13 +1231,30 @@ def sales_report_by_product(request):
         .order_by("product__dispatch_area__name")
     )
 
+    return items, totals_by_dispatch_area, total_sales
+
+
+@login_required
+@user_passes_test(user_can_view_sales_report)
+def sales_report_by_product(request):
+    """Reporte de ventas por producto (filtrable por fecha)."""
+    start, end = parse_date_range(request)
+    items, totals_by_dispatch_area, total_sales = get_sales_by_product_report_data(
+        start, end
+    )
+
+    api_url = (
+        f"/api/sales-by-product/?start={start.strftime('%Y-%m-%dT%H:%M')}"
+        f"&end={end.strftime('%Y-%m-%dT%H:%M')}"
+    )
+
     context = {
         "items": items,
         "total_sales": total_sales,
         "start": start,
         "end": end,
         "totals_by_dispatch_area": totals_by_dispatch_area,
-        "api_url": f"/api/sales-by-product/?start={start.strftime('%Y-%m-%dT%H:%M')}&end={end.strftime('%Y-%m-%dT%H:%M')}",
+        "api_url": api_url,
     }
     return render(request, "reports/sales_report_by_product.html", context)
 
@@ -1289,25 +1264,7 @@ def sales_report_by_product(request):
 def export_sales_by_product_csv(request):
     """Exporta el reporte de ventas por producto a CSV."""
     start, end = parse_date_range(request)
-    items = (
-        OrderItem.objects.filter(
-            order__is_paid=True, order__created_at__range=(start, end)
-        )
-        .select_related("product")
-        .values(
-            "product__name",
-            "product__dispatch_area__name",
-            "product__sort_order",
-        )
-        .annotate(
-            total_qty=Sum("quantity"),
-            total_sales=Sum(F("quantity") * F("product__price")),
-            price=F("product__price"),
-        )
-        .order_by(
-            "product__dispatch_area__name", "product__sort_order", "product__name"
-        )
-    )
+    items, _, _ = get_sales_by_product_report_data(start, end)
 
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = (
@@ -1330,71 +1287,6 @@ def export_sales_by_product_csv(request):
 
 
 @login_required
-@user_passes_test(user_can_view_sales_report)
-def api_sales_today(request):
-    """API JSON: Ventas del día actual."""
-    today = datetime.today().date()
-    start = datetime.combine(today, time.min)
-    end = datetime.combine(today, time.max)
-
-    items = (
-        OrderItem.objects.filter(
-            order__is_paid=True, order__created_at__range=(start, end)
-        )
-        .select_related("product", "order")
-        .values(
-            "product__name",
-            "product__dispatch_area__name",
-            "product__price",
-            "product__sort_order",
-        )
-        .annotate(
-            total_qty=Sum("quantity"),
-            total_sales=Sum(F("quantity") * F("product__price")),
-        )
-        .order_by(
-            "product__dispatch_area__name", "product__sort_order", "product__name"
-        )
-    )
-
-    data = [
-        {
-            "dispatch_area": i["product__dispatch_area__name"] or "Sin área",
-            "product": i["product__name"],
-            "price": float(i["product__price"]),
-            "quantity": i["total_qty"],
-            "total": float(i["total_sales"] or 0),
-        }
-        for i in items
-    ]
-    return JsonResponse(data, safe=False)
-
-
-@login_required
-@user_passes_test(user_can_view_reports)
-def api_orders(request):
-    """API JSON: Lista de comandas."""
-    orders = (
-        Order.objects.all()
-        .select_related("table", "user")
-        .order_by("-created_at")[:100]
-    )
-
-    data = [
-        {
-            "id": o.id,
-            "table": o.table.name if o.table else "Sin mesa",
-            "total": float(o.get_total()),
-            "status": o.get_status_display(),
-            "created_at": o.created_at.strftime("%d/%m/%Y %H:%M"),
-            "user": o.user.username if o.user else "—",
-        }
-        for o in orders
-    ]
-    return JsonResponse(data, safe=False)
-
-
-@login_required
 @user_passes_test(user_can_view_inventory)
 def api_inventory(request):
     """API JSON: Inventario actual con paginación."""
@@ -1413,22 +1305,23 @@ def api_inventory(request):
         queryset = queryset.filter(ingredient_type=ingredient_type)
 
     sort = request.GET.get("sort", "")
+    sort_field_map = {
+        "name": "name",
+        "stock": "stock_quantity",
+        "unit": "unit",
+        "warehouse": "warehouse__name",
+        "ingredient_type": "ingredient_type",
+    }
     if sort:
         try:
             field, direction = sort.split(",")
-            sort_field_map = {
-                "name": "name",
-                "stock": "stock_quantity",
-                "unit": "unit",
-                "warehouse": "warehouse__name",
-                "ingredient_type": "ingredient_type",
-            }
-            field = sort_field_map.get(field, field)
-            if direction == "desc":
-                field = f"-{field}"
-            queryset = queryset.order_by(field)
         except ValueError:
-            pass
+            field = None
+        if field in sort_field_map:
+            sort_field = sort_field_map[field]
+            if direction == "desc":
+                sort_field = f"-{sort_field}"
+            queryset = queryset.order_by(sort_field)
 
     page, limit = parse_pagination(request)
 
@@ -1501,24 +1394,24 @@ def api_movements(request):
         )
 
     sort = request.GET.get("sort", "")
+    sort_field_map = {
+        "date": "created_at",
+        "ingredient": "ingredient__name",
+        "quantity": "quantity",
+        "reason": "reason",
+        "user": "user__username",
+    }
+    sort_field = None
     if sort:
         try:
             field, direction = sort.split(",")
-            sort_field_map = {
-                "date": "created_at",
-                "ingredient": "ingredient__name",
-                "quantity": "quantity",
-                "reason": "reason",
-                "user": "user__username",
-            }
-            field = sort_field_map.get(field, field)
-            if direction == "desc":
-                field = f"-{field}"
-            queryset = queryset.order_by(field)
         except ValueError:
-            queryset = queryset.order_by("-created_at")
-    else:
-        queryset = queryset.order_by("-created_at")
+            field = None
+        if field in sort_field_map:
+            sort_field = sort_field_map[field]
+            if direction == "desc":
+                sort_field = f"-{sort_field}"
+    queryset = queryset.order_by(sort_field or "-created_at")
 
     page, limit = parse_pagination(request)
 
@@ -1692,36 +1585,30 @@ def api_orders_report(request):
         )
 
     sort = request.GET.get("sort", "")
+    sort_field_map = {
+        "date": "order__created_at",
+        "order_id": "order__id",
+        "user": "order__user__username",
+        "table": "order__table__name",
+        "quantity": "quantity",
+        "product": "product__name",
+        "price": "product__price",
+        "total": "computed_total",
+    }
+    sort_field = None
     if sort:
         try:
             field, direction = sort.split(",")
-            sort_field = field
-            if field == "date":
-                sort_field = "order__created_at"
-            elif field == "order_id":
-                sort_field = "order__id"
-            elif field == "user":
-                sort_field = "order__user__username"
-            elif field == "table":
-                sort_field = "order__table__name"
-            elif field == "quantity":
-                sort_field = "quantity"
-            elif field == "product":
-                sort_field = "product__name"
-            elif field == "price":
-                sort_field = "product__price"
-            elif field == "total":
-                sort_field = "computed_total"
+        except ValueError:
+            field = None
+        if field in sort_field_map:
+            sort_field = sort_field_map[field]
             if direction == "desc":
                 sort_field = f"-{sort_field}"
-            if sort_field == "computed_total":
-                queryset = queryset.annotate(
-                    computed_total=F("quantity") * F("product__price")
-                ).order_by(sort_field)
-            else:
-                queryset = queryset.order_by(sort_field)
-        except ValueError:
-            pass
+    if sort_field == "computed_total" or sort_field == "-computed_total":
+        queryset = queryset.annotate(computed_total=F("quantity") * F("product__price"))
+    if sort_field:
+        queryset = queryset.order_by(sort_field)
 
     page, limit = parse_pagination(request)
 
@@ -1774,7 +1661,7 @@ def api_orders_report(request):
 
 
 @login_required
-@user_passes_test(user_can_manage_menu)
+@user_passes_test(user_can_view_menu)
 def product_list(request):
     """Lista todos los productos."""
     return render(request, "menu/product_list.html")
@@ -1923,7 +1810,7 @@ def product_restore(request, product_id):
 
 
 @login_required
-@user_passes_test(user_can_manage_menu)
+@user_passes_test(user_can_view_menu)
 def category_list(request):
     """Lista todas las categorías de productos."""
     categories = ProductCategory.objects.all().order_by("name")
@@ -2031,7 +1918,7 @@ def category_restore(request, category_id):
 
 
 @login_required
-@user_passes_test(user_can_manage_menu)
+@user_passes_test(user_can_view_menu)
 def dispatch_area_list(request):
     """Lista todas las áreas de despacho."""
     areas = DispatchArea.objects.all().order_by("name")
@@ -2164,7 +2051,7 @@ def table_management_list(request):
 
 
 @login_required
-@user_passes_test(has_valid_role)
+@user_passes_test(user_can_manage_tables)
 def table_management_create(request):
     """Crea una nueva mesa."""
     if request.method == "POST":
@@ -2191,7 +2078,7 @@ def table_management_detail(request, table_id):
 
 
 @login_required
-@user_passes_test(has_valid_role)
+@user_passes_test(user_can_manage_tables)
 def table_management_edit(request, table_id):
     """Edita una mesa existente."""
     table = get_object_or_404(Table, id=table_id)
@@ -2213,7 +2100,7 @@ def table_management_edit(request, table_id):
 
 
 @login_required
-@user_passes_test(has_valid_role)
+@user_passes_test(user_can_manage_tables)
 def table_management_delete(request, table_id):
     """Elimina una mesa (soft delete)."""
     table = get_object_or_404(Table, id=table_id)
@@ -2225,10 +2112,10 @@ def table_management_delete(request, table_id):
 
 
 @login_required
-@user_passes_test(has_valid_role)
+@user_passes_test(user_can_manage_tables)
 def table_management_restore(request, table_id):
     """Restaura una mesa eliminada."""
-    table = get_object_or_404(Table, id=table_id)
+    table = get_object_or_404(Table.all_objects, id=table_id)
     if not table.is_deleted:
         messages.warning(request, " La mesa no está eliminada.")
         return redirect("table_management_list")
@@ -2648,20 +2535,22 @@ def dashboard(request):
         context["area_labels"] = area_labels
         context["area_data"] = area_data
 
-        # Ventas últimos 7 días
-        sales_labels = []
-        sales_data = []
-        for i in range(6, -1, -1):
-            day = today - timedelta(days=i)
-            start = timezone.make_aware(datetime.combine(day, time.min))
-            end = timezone.make_aware(datetime.combine(day, time.max))
-            daily_sales = OrderItem.objects.filter(
-                order__is_paid=True, order__created_at__range=(start, end)
-            ).aggregate(total=Sum(F("quantity") * F("product__price")))
-            sales_labels.append(day.strftime("%d/%m"))
-            sales_data.append(float(daily_sales["total"] or 0))
-        context["sales_labels"] = sales_labels
-        context["sales_data"] = sales_data
+        # Ventas últimos 7 días (una sola consulta)
+        start_7d = timezone.make_aware(
+            datetime.combine(today - timedelta(days=6), time.min)
+        )
+        daily_sales = (
+            OrderItem.objects.filter(
+                order__is_paid=True, order__created_at__gte=start_7d
+            )
+            .annotate(day=TruncDate("order__created_at"))
+            .values("day")
+            .annotate(total=Sum(F("quantity") * F("product__price")))
+        )
+        totals_by_day = {row["day"]: float(row["total"] or 0) for row in daily_sales}
+        days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+        context["sales_labels"] = [day.strftime("%d/%m") for day in days]
+        context["sales_data"] = [totals_by_day.get(day, 0) for day in days]
 
     # Inventario (si puede ver inventario)
     if user_can_view_inventory(request.user):
@@ -2708,51 +2597,6 @@ def dashboard(request):
 # ==========================
 # 📡 API GRIDJS - ENDPOINTS JSON
 # ==========================
-
-
-@login_required
-def api_ingredients(request):
-    """API endpoint que retorna lista de ingredientes con filtros y búsqueda insensible a acentos."""
-    ingredients = Ingredient.objects.select_related("warehouse").order_by("name")
-
-    search = request.GET.get("search", "").strip()
-    if search:
-        normalized = "".join(
-            c
-            for c in unicodedata.normalize("NFD", search)
-            if unicodedata.category(c) != "Mn"
-        ).lower()
-        ingredients = ingredients.extra(
-            where=[
-                "LOWER(REPLACE(REPLACE(REPLACE(name, 'á', 'a'), 'é', 'e'), 'í', 'i')) LIKE ?"
-            ],
-            params=[f"%{normalized}%"],
-        )
-
-    ingredient_type = request.GET.get("type", "").strip()
-    if ingredient_type:
-        ingredients = ingredients.filter(ingredient_type=ingredient_type)
-
-    warehouse_id = request.GET.get("warehouse", "").strip()
-    if warehouse_id:
-        ingredients = ingredients.filter(warehouse_id=warehouse_id)
-
-    ingredients = ingredients[:20]
-
-    data = [
-        {
-            "id": i.id,
-            "name": i.name,
-            "ingredient_type": i.get_ingredient_type_display(),
-            "ingredient_type_value": i.ingredient_type,
-            "unit": i.get_unit_display(),
-            "warehouse": i.warehouse.name if i.warehouse else None,
-            "warehouse_id": i.warehouse_id,
-            "stock_quantity": float(i.stock_quantity),
-        }
-        for i in ingredients
-    ]
-    return JsonResponse(data, safe=False)
 
 
 @login_required
@@ -2874,11 +2718,10 @@ def api_warehouses(request):
     if sort:
         try:
             field, direction = sort.split(",")
-            if direction == "desc":
-                field = f"-{field}"
-            queryset = queryset.order_by(field)
         except ValueError:
-            pass
+            field = None
+        if field == "name":
+            queryset = queryset.order_by("-name" if direction == "desc" else "name")
 
     page, limit = parse_pagination(request)
 
@@ -2897,27 +2740,6 @@ def api_warehouses(request):
 # ==========================
 # 🧾 FACTURACIÓN
 # ==========================
-
-
-def user_can_invoice(user):
-    """Verifica si el usuario puede facturar."""
-    return user.has_perm("orders.add_invoice") or user.has_perm("orders.change_order")
-
-
-def user_can_view_invoices(user):
-    """Verifica si el usuario puede ver facturas."""
-    return user.has_perm("orders.view_invoice")
-
-
-def user_can_manage_cash_register(user):
-    """Verifica si el usuario puede gestionar arqueo de caja."""
-    allowed_groups = ["Cajero", "Supervisor", "Administrador"]
-    return user.groups.filter(name__in=allowed_groups).exists() or user.is_superuser
-
-
-def user_can_cashier(user):
-    """Verifica si el usuario tiene rol de cajero (puede procesar cobros)."""
-    return user.has_perm("orders.add_invoice")
 
 
 @login_required
@@ -2996,7 +2818,7 @@ def invoice_table(request, table_id):
                     amount_received = (
                         Decimal(amount_received_str) if amount_received_str else None
                     )
-                except Exception:
+                except (InvalidOperation, TypeError, ValueError):
                     messages.error(request, " Monto recibido invalido.")
                     return render(
                         request,
@@ -3044,6 +2866,7 @@ def invoice_table(request, table_id):
                 table=table,
                 user=request.user,
                 cashier=request.user,
+                cash_register=active_register,
                 subtotal=subtotal,
                 total=subtotal,
                 payment_type=payment_type,
@@ -3063,20 +2886,18 @@ def invoice_table(request, table_id):
             if active_register:
                 orders.update(is_paid=True)
 
-                active_register.total_sales += subtotal
-                if payment_type == "PENDIENTE":
-                    active_register.total_pendiente += subtotal
-                elif payment_type == "EFECTIVO":
-                    active_register.total_contado += subtotal
-                elif payment_type == "TARJETA_CREDITO":
-                    active_register.total_tarjeta_credito += subtotal
-                elif payment_type == "TARJETA_DEBITO":
-                    active_register.total_tarjeta_debito += subtotal
-                elif payment_type == "TRANSFERENCIA":
-                    active_register.total_transferencia += subtotal
-                else:
-                    active_register.total_otros += subtotal
-                active_register.save()
+                field_by_payment = {
+                    "PENDIENTE": "total_pendiente",
+                    "EFECTIVO": "total_contado",
+                    "TARJETA_CREDITO": "total_tarjeta_credito",
+                    "TARJETA_DEBITO": "total_tarjeta_debito",
+                    "TRANSFERENCIA": "total_transferencia",
+                }
+                payment_field = field_by_payment.get(payment_type, "total_otros")
+                CashRegister.objects.filter(pk=active_register.pk).update(
+                    total_sales=F("total_sales") + subtotal,
+                    **{payment_field: F(payment_field) + subtotal},
+                )
 
             if payment_type == "PENDIENTE":
                 messages.success(
@@ -3193,7 +3014,7 @@ def update_invoice_payment(request, invoice_id):
                 amount_received = (
                     Decimal(amount_received_str) if amount_received_str else None
                 )
-            except Exception:
+            except (InvalidOperation, TypeError, ValueError):
                 messages.error(request, " Monto recibido invalido.")
                 return redirect("update_invoice_payment", invoice_id=invoice_id)
 
@@ -3219,21 +3040,21 @@ def update_invoice_payment(request, invoice_id):
             invoice.notes = combined_notes
             invoice.save()
 
-            orders = Order.objects.filter(table=invoice.table, is_paid=False)
-            orders.update(is_paid=True)
+            # El pendiente se descuenta del turno que emitió la factura.
+            if invoice.cash_register_id:
+                CashRegister.objects.filter(pk=invoice.cash_register_id).update(
+                    total_pendiente=F("total_pendiente") - invoice.total
+                )
 
-            active_register.total_pendiente -= invoice.total
-            if payment_type == "EFECTIVO":
-                active_register.total_contado += invoice.total
-            elif payment_type == "TARJETA_CREDITO":
-                active_register.total_tarjeta_credito += invoice.total
-            elif payment_type == "TARJETA_DEBITO":
-                active_register.total_tarjeta_debito += invoice.total
-            elif payment_type == "TRANSFERENCIA":
-                active_register.total_transferencia += invoice.total
-            else:
-                active_register.total_otros += invoice.total
-            active_register.save()
+            payment_field = {
+                "EFECTIVO": "total_contado",
+                "TARJETA_CREDITO": "total_tarjeta_credito",
+                "TARJETA_DEBITO": "total_tarjeta_debito",
+                "TRANSFERENCIA": "total_transferencia",
+            }.get(payment_type, "total_otros")
+            CashRegister.objects.filter(pk=active_register.pk).update(
+                **{payment_field: F(payment_field) + invoice.total}
+            )
 
         messages.success(
             request,
@@ -3277,23 +3098,26 @@ def api_invoices(request):
         )
 
     sort = request.GET.get("sort", "")
+    sort_field_map = {
+        "invoice_number": "invoice_number",
+        "created_at": "created_at",
+        "table": "table__name",
+        "user": "user__username",
+        "cashier": "cashier__username",
+        "total": "total",
+        "payment_type": "payment_type",
+    }
+    sort_field = None
     if sort:
-        field, direction = sort.split(",")
-        sort_field_map = {
-            "invoice_number": "invoice_number",
-            "created_at": "created_at",
-            "table": "table__name",
-            "user": "user__username",
-            "cashier": "cashier__username",
-            "total": "total",
-            "payment_type": "payment_type",
-        }
-        field = sort_field_map.get(field, field)
-        if direction == "desc":
-            field = f"-{field}"
-        invoices = invoices.order_by(field)
-    else:
-        invoices = invoices.order_by("-created_at")
+        try:
+            field, direction = sort.split(",")
+        except ValueError:
+            field = None
+        if field in sort_field_map:
+            sort_field = sort_field_map[field]
+            if direction == "desc":
+                sort_field = f"-{sort_field}"
+    invoices = invoices.order_by(sort_field or "-created_at")
 
     page, limit = parse_pagination(request)
 
@@ -3467,7 +3291,7 @@ def cash_register_open(request):
     if request.method == "POST":
         try:
             opening_amount = Decimal(request.POST.get("opening_amount", "0"))
-        except Exception:
+        except (InvalidOperation, TypeError, ValueError):
             messages.error(request, " Monto de apertura inválido.")
             return redirect("cash_register_open")
 
@@ -3493,10 +3317,15 @@ def cash_register_detail(request, register_id):
     end_time = (
         cash_register.closing_time if cash_register.closing_time else timezone.now()
     )
+    # Las facturas históricas no tienen turno; se ubican por fecha.
     invoices = (
         Invoice.objects.filter(
-            created_at__gte=cash_register.created_at,
-            created_at__lte=end_time,
+            Q(cash_register=cash_register)
+            | Q(
+                cash_register__isnull=True,
+                created_at__gte=cash_register.created_at,
+                created_at__lte=end_time,
+            )
         )
         .select_related("table", "cashier")
         .order_by("-created_at")
@@ -3536,7 +3365,7 @@ def cash_register_close(request, register_id):
     if request.method == "POST":
         try:
             closing_amount = Decimal(request.POST.get("closing_amount", "0"))
-        except Exception:
+        except (InvalidOperation, TypeError, ValueError):
             messages.error(request, " Monto de cierre inválido.")
             return redirect("cash_register_close", register_id=register_id)
 
@@ -3858,11 +3687,23 @@ def api_purchases(request):
             pass
 
     sort = request.GET.get("sort", "")
+    sort_field_map = {
+        "order_date": "order_date",
+        "supplier__name": "supplier__name",
+        "warehouse__name": "warehouse__name",
+        "purchase_type": "purchase_type",
+        "total_amount": "total_amount",
+    }
     if sort:
-        field, direction = sort.split(",")
-        if direction == "desc":
-            field = f"-{field}"
-        queryset = queryset.order_by(field)
+        try:
+            field, direction = sort.split(",")
+        except ValueError:
+            field = None
+        if field in sort_field_map:
+            sort_field = sort_field_map[field]
+            if direction == "desc":
+                sort_field = f"-{sort_field}"
+            queryset = queryset.order_by(sort_field)
 
     try:
         page = int(request.GET.get("page", 1))

@@ -2,9 +2,13 @@
 Utilidades para gestión de usuarios, roles y permisos.
 """
 
-from users.permissions import (GROUP_ADMINISTRADOR, GROUP_CAJERO,
-                               GROUP_COCINERO, GROUP_SERVICIO,
-                               GROUP_SUPERVISOR)
+from users.permissions import (
+    GROUP_ADMINISTRADOR,
+    GROUP_CAJERO,
+    GROUP_COCINERO,
+    GROUP_SERVICIO,
+    GROUP_SUPERVISOR,
+)
 
 # ==========================
 # 🔍 VERIFICACIÓN DE GRUPOS
@@ -151,10 +155,7 @@ def user_can_view_reports(user):
 
 def user_can_use_food_converter(user):
     """Verifica si el usuario puede usar el conversor de alimentos."""
-    if user.is_superuser:
-        return True
-    allowed_groups = [GROUP_COCINERO, GROUP_SUPERVISOR, GROUP_ADMINISTRADOR]
-    return user.groups.filter(name__in=allowed_groups).exists()
+    return user.has_perm("orders.view_foodrecipe")
 
 
 def user_can_manage_food_recipes(user):
@@ -164,10 +165,43 @@ def user_can_manage_food_recipes(user):
 
 def user_can_view_sales_report(user):
     """Verifica si el usuario puede ver reporte de ventas por producto."""
-    if user.is_superuser:
-        return True
-    allowed_groups = [GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO]
-    return user.groups.filter(name__in=allowed_groups).exists()
+    return user.has_perm("orders.view_invoice")
+
+
+def user_can_view_menu(user):
+    """Verifica si el usuario puede ver el menú (productos, categorías, áreas)."""
+    return (
+        user.has_perm("orders.view_product")
+        or user.has_perm("orders.view_productcategory")
+        or user.has_perm("orders.view_dispatcharea")
+    )
+
+
+def user_can_manage_tables(user):
+    """Verifica si el usuario puede crear o modificar mesas."""
+    return user.has_perm("orders.change_table") or user.has_perm("orders.add_table")
+
+
+def user_can_invoice(user):
+    """Verifica si el usuario puede facturar."""
+    return user.has_perm("orders.add_invoice") or user.has_perm("orders.change_order")
+
+
+def user_can_view_invoices(user):
+    """Verifica si el usuario puede ver facturas."""
+    return user.has_perm("orders.view_invoice")
+
+
+def user_can_manage_cash_register(user):
+    """Verifica si el usuario puede gestionar arqueo de caja."""
+    return user.has_perm("orders.change_cashregister") or user.has_perm(
+        "orders.add_cashregister"
+    )
+
+
+def user_can_cashier(user):
+    """Verifica si el usuario tiene rol de cajero (puede procesar cobros)."""
+    return user.has_perm("orders.add_invoice")
 
 
 # ==========================
