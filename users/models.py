@@ -44,15 +44,19 @@ class Role(models.Model):
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
+        old_name = None
+        if not is_new:
+            old_name = (
+                Role.objects.filter(pk=self.pk).values_list("name", flat=True).first()
+            )
         super().save(*args, **kwargs)
 
-        if is_new:
-            Group.objects.get_or_create(name=self.name)
+        if not is_new and old_name and old_name != self.name:
+            # Renombra el grupo existente para no dejar a sus usuarios colgados.
+            Group.objects.filter(name=old_name).update(name=self.name)
 
         group, _ = Group.objects.get_or_create(name=self.name)
         group.permissions.set(self.permissions.all())
-        group.name = self.name
-        group.save()
 
     def delete(self):
         self.is_active = False

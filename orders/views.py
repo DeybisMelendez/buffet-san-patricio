@@ -174,16 +174,26 @@ def create_order(request, table_id):
     context = {"table": table, "products": products, "categories": categories}
 
     if request.method == "POST":
-        order = Order.objects.create(table=table, user=request.user)
-        created_items = 0
+        with transaction.atomic():
+            order = Order.objects.create(table=table, user=request.user)
+            created_items = 0
 
-        for key, value in request.POST.items():
-            if key.startswith("product_") and value.isdigit() and int(value) > 0:
-                product = get_object_or_404(Product, id=key.split("_")[1])
+            for key, value in request.POST.items():
+                if not key.startswith("product_"):
+                    continue
+                product_id = key.split("_", 1)[1]
+                if not value.isdigit() or not product_id.isdigit() or int(value) <= 0:
+                    continue
+                product = Product.objects.filter(id=int(product_id)).first()
+                if product is None:
+                    continue
                 OrderItem.objects.create(
                     order=order, product=product, quantity=int(value)
                 )
                 created_items += 1
+
+            if not created_items:
+                order.delete()
 
         if created_items:
             messages.success(
@@ -192,7 +202,6 @@ def create_order(request, table_id):
             context["order"] = order
             return render(request, "pos/create_order.html", context)
 
-        order.delete()
         messages.warning(request, " No se seleccionaron productos.")
         return redirect("create_order", table_id=table.id)
 
@@ -526,9 +535,9 @@ def food_converter(request):
 @user_passes_test(user_can_use_food_converter)
 def conversion_history(request):
     """Historial de conversiones de ingredientes (manuales y por receta)."""
-    today = datetime.today().date()
-    start = datetime.combine(today, time.min)
-    end = datetime.combine(today, time.max)
+    today = timezone.localtime(timezone.now()).date()
+    start = timezone.make_aware(datetime.combine(today, time.min))
+    end = timezone.make_aware(datetime.combine(today, time.max))
 
     start_str = request.GET.get("start")
     end_str = request.GET.get("end")
@@ -536,11 +545,11 @@ def conversion_history(request):
 
     if start_str and end_str:
         try:
-            start = datetime.strptime(start_str, date_format)
-            end = datetime.strptime(end_str, date_format)
+            start = timezone.make_aware(datetime.strptime(start_str, date_format))
+            end = timezone.make_aware(datetime.strptime(end_str, date_format))
         except ValueError:
-            start = datetime.combine(today, time.min)
-            end = datetime.combine(today, time.max)
+            start = timezone.make_aware(datetime.combine(today, time.min))
+            end = timezone.make_aware(datetime.combine(today, time.max))
 
     search = request.GET.get("search", "").strip()
 
@@ -3595,7 +3604,7 @@ def purchase_detail(request, purchase_id):
     purchase = get_object_or_404(Purchase, id=purchase_id)
     items = purchase.items.select_related("ingredient").all()
     movements = IngredientMovement.objects.filter(
-        reason__icontains=f"Compra #{purchase.id}"
+        reason__startswith=f"Compra #{purchase.id} "
     ).order_by("-created_at")
     return render(
         request,

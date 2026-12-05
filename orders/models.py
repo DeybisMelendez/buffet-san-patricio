@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.db import IntegrityError, models, transaction
+from django.db.models import F
 from django.utils import timezone
 
 
@@ -219,7 +220,9 @@ class IngredientMovement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def apply_movement(self):
-        self.ingredient.add_stock(self.quantity)
+        Ingredient.objects.filter(pk=self.ingredient_id).update(
+            stock_quantity=F("stock_quantity") + self.quantity
+        )
 
     def save(self, *args, **kwargs):
         previous = None
