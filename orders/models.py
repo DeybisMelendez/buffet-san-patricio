@@ -1,6 +1,7 @@
 from decimal import Decimal
 
-from django.db import models
+from django.db import IntegrityError, models, transaction
+from django.db.models import F
 from django.utils import timezone
 
 
@@ -118,10 +119,6 @@ class Ingredient(SoftDeleteModel):
         Warehouse, on_delete=models.SET_NULL, null=True, blank=True
     )
 
-    def add_stock(self, amount):
-        self.stock_quantity += Decimal(amount)
-        self.save()
-
     def __str__(self):
         return f"{self.name} ({self.stock_quantity} {self.unit})"
 
@@ -219,7 +216,9 @@ class IngredientMovement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def apply_movement(self):
-        self.ingredient.add_stock(self.quantity)
+        Ingredient.objects.filter(pk=self.ingredient_id).update(
+            stock_quantity=F("stock_quantity") + self.quantity
+        )
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -258,18 +257,35 @@ class OrderItem(models.Model):
     def get_total(self):
         return self.quantity * self.product.price
 
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-
+    def _adjust_inventory(self, delta):
+        """Ajusta inventario según la receta del producto (delta puede ser negativo)."""
         for prod_ing in ProductIngredient.objects.filter(product=self.product):
-            total_required = prod_ing.quantity * Decimal(self.quantity)
-
+            total_required = prod_ing.quantity * Decimal(delta)
             IngredientMovement.objects.create(
                 ingredient=prod_ing.ingredient,
                 quantity=-total_required,
                 user=self.order.user,
                 reason=f"Uso en {self.product.name}, Comanda #{self.order.id}",
             )
+
+    def save(self, *args, **kwargs):
+        is_new = self._state.adding
+        old_quantity = None
+        if not is_new:
+            old_quantity = (
+                OrderItem.objects.filter(pk=self.pk)
+                .values_list("quantity", flat=True)
+                .first()
+            )
+        super().save(*args, **kwargs)
+        if is_new:
+            self._adjust_inventory(self.quantity)
+        elif old_quantity is not None and old_quantity != self.quantity:
+            self._adjust_inventory(self.quantity - old_quantity)
+
+    def delete(self, *args, **kwargs):
+        self._adjust_inventory(-self.quantity)
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name} (Comanda #{self.order.id})"
@@ -335,12 +351,24 @@ class Invoice(models.Model):
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        if not self.invoice_number:
+        if self.invoice_number:
+            super().save(*args, **kwargs)
+            return
+        # Número secuencial con reintento ante colisión entre cajeros simultáneos.
+        for attempt in range(5):
             last_invoice = Invoice.objects.order_by("-invoice_number").first()
             self.invoice_number = (
                 (last_invoice.invoice_number + 1) if last_invoice else 1
             )
-        super().save(*args, **kwargs)
+            try:
+                with transaction.atomic():
+                    super().save(*args, **kwargs)
+                return
+            except IntegrityError:
+                if attempt == 4:
+                    raise
+                self.pk = None
+                self._state.adding = True
 
     @property
     def change_amount(self):

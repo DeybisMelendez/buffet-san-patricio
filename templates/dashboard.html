@@ -122,17 +122,19 @@
 {% endblock %}
 {% block extra_js %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    {{ chart_data|json_script:"chart-data" }}
     <script>
+        const chartData = JSON.parse(document.getElementById('chart-data').textContent);
         // Ventas últimos 7 días
         {% if sales_labels %}
             const salesCtx = document.getElementById('salesChart').getContext('2d');
             const salesChart = new Chart(salesCtx, {
                 type: 'line',
                 data: {
-                     labels: {{ sales_labels|safe }},
+                     labels: chartData.sales_labels,
                     datasets: [{
                         label: 'Ventas (C$)',
-                         data: {{ sales_data|safe }},
+                         data: chartData.sales_data,
                         borderColor: 'rgb(75, 192, 192)',
                         backgroundColor: 'rgba(75, 192, 192, 0.2)',
                         tension: 0.4,
@@ -165,10 +167,10 @@
             const areaChart = new Chart(areaCtx, {
                 type: 'bar',
                 data: {
-                     labels: {{ area_labels|safe }},
+                     labels: chartData.area_labels,
                     datasets: [{
                         label: 'Ventas (C$)',
-                         data: {{ area_data|safe }},
+                         data: chartData.area_data,
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
                             'rgba(54, 162, 235, 0.7)',
@@ -205,10 +207,10 @@
             const stockChart = new Chart(stockCtx, {
                 type: 'doughnut',
                 data: {
-                     labels: {{ stock_labels|safe }},
+                     labels: chartData.stock_labels,
                     datasets: [{
                         label: 'Stock Actual',
-                         data: {{ stock_data|safe }},
+                         data: chartData.stock_data,
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
                             'rgba(54, 162, 235, 0.7)',
@@ -235,10 +237,10 @@
             const ordersChart = new Chart(ordersCtx, {
                 type: 'pie',
                 data: {
-                     labels: {{ orders_labels|safe }},
+                     labels: chartData.orders_labels,
                     datasets: [{
                         label: 'Órdenes Pendientes',
-                         data: {{ orders_data|safe }},
+                         data: chartData.orders_data,
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
                             'rgba(54, 162, 235, 0.7)',
