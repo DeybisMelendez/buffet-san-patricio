@@ -16,18 +16,12 @@ urlpatterns = [
     # ==========================
     path("pos/", views.table_list, name="table_list"),
     path("pos/table/<int:table_id>/", views.table_orders, name="table_orders"),
-    path(
-        "pos/table/<int:table_id>/pay/", views.mark_table_paid, name="mark_table_paid"
-    ),
     path("pos/table/<int:table_id>/new/", views.create_order, name="create_order"),
     path("pos/order/<int:order_id>/", views.order_detail, name="order_detail"),
     path("pos/order/<int:order_id>/edit/", views.edit_order, name="edit_order"),
     path("pos/order/<int:order_id>/print/", views.print_order, name="print_order"),
     # Alias para compatibilidad
     path("mesa/<int:table_id>/", views.table_orders, name="table_orders_alt"),
-    path(
-        "mesa/<int:table_id>/pagar/", views.mark_table_paid, name="mark_table_paid_alt"
-    ),
     path("mesa/<int:table_id>/nueva/", views.create_order, name="create_order_alt"),
     path("orden/<int:order_id>/", views.order_detail, name="order_detail_alt"),
     path("orden/<int:order_id>/editar/", views.edit_order, name="edit_order_alt"),
@@ -366,7 +360,7 @@ urlpatterns = [
     ),
     path("inventory/convert/recipe/", views.recipe_converter, name="recipe_converter"),
     path("inventory/convert/manual/", views.manual_converter, name="manual_converter"),
-    path("inventory/convert/", views.food_converter, name="food_converter"),
+    path("inventory/convert/", views.recipe_converter, name="food_converter"),
     path("inventory/recipes/", views.food_recipe_list, name="food_recipe_list"),
     path("inventory/recipes/new/", views.food_recipe_create, name="food_recipe_create"),
     path(
@@ -380,7 +374,7 @@ urlpatterns = [
         name="food_recipe_delete",
     ),
     # Alias español
-    path("conversor/", views.food_converter, name="food_converter_alt"),
+    path("conversor/", views.recipe_converter, name="food_converter_alt"),
     path("recetas/", views.food_recipe_list, name="food_recipe_list_alt"),
     path("recetas/nueva/", views.food_recipe_create, name="food_recipe_create_alt"),
     path(

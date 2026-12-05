@@ -6,9 +6,6 @@ Reemplaza a user_extras.py con un enfoque más correcto.
 from django import template
 
 from users.permissions import GROUP_ADMINISTRADOR, GROUP_CAJERO, GROUP_SUPERVISOR
-from users.utils import is_admin  # compatibilidad
-from users.utils import is_encargado  # compatibilidad
-from users.utils import is_mesero  # compatibilidad
 from users.utils import (
     is_administrador,
     is_cajero,
@@ -53,25 +50,6 @@ def filter_is_cocinero(user):
 def filter_is_cajero(user):
     """Verifica si el usuario pertenece al grupo Cajero."""
     return is_cajero(user)
-
-
-# Filtros de compatibilidad (mantener para templates existentes)
-@register.filter(name="is_mesero")
-def filter_is_mesero(user):
-    """Compatibilidad: alias de is_servicio."""
-    return is_mesero(user)
-
-
-@register.filter(name="is_encargado")
-def filter_is_encargado(user):
-    """Compatibilidad: alias de is_supervisor o is_administrador."""
-    return is_encargado(user)
-
-
-@register.filter(name="is_admin")
-def filter_is_admin(user):
-    """Compatibilidad: alias de is_administrador."""
-    return is_admin(user)
 
 
 # ==========================

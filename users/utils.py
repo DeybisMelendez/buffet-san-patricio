@@ -47,20 +47,6 @@ def is_cajero(user):
 
 
 # Funciones de compatibilidad (mantener para vistas existentes)
-def is_mesero(user):
-    """Compatibilidad: alias de is_servicio."""
-    return is_servicio(user)
-
-
-def is_encargado(user):
-    """Compatibilidad: alias de is_supervisor, is_administrador o is_cajero."""
-    if user.is_superuser:
-        return True
-    return user.groups.filter(
-        name__in=[GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO]
-    ).exists()
-
-
 def is_admin(user):
     """Compatibilidad: alias de is_administrador."""
     return is_administrador(user)
@@ -168,15 +154,3 @@ def user_can_view_sales_report(user):
         return True
     allowed_groups = [GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO]
     return user.groups.filter(name__in=allowed_groups).exists()
-
-
-# ==========================
-# 🏗️ CREACIÓN DE GRUPOS (para migraciones o setup)
-# ==========================
-
-
-def create_default_groups():
-    """Crea los grupos predeterminados si no existen (usar desde migración)."""
-    from users.permissions import create_groups_with_permissions
-
-    create_groups_with_permissions()
