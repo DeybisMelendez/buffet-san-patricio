@@ -129,7 +129,6 @@ const grid = new gridjs.Grid({
     search: { enabled: true, placeholder: 'Buscar ingrediente...' },
     sort: { enabled: true },
     pagination: { enabled: true, limit: 25, summary: true },
-    language: 'es-ES'
 });
 grid.render(document.getElementById('grid-container'));
 ```
@@ -161,7 +160,6 @@ const grid = new gridjs.Grid({
     search: { enabled: true },
     sort: { enabled: true },
     pagination: { enabled: true, limit: 25, summary: true },
-    language: 'es-ES'
 });
 grid.render(document.getElementById('grid-container'));
 ```
@@ -195,7 +193,6 @@ new gridjs.Grid({
     search: { enabled: true },
     sort: { enabled: true },
     pagination: { enabled: true, limit: 25 },
-    language: 'es-ES'
 }).render(document.getElementById('grid-container'));
 ```
 
@@ -226,7 +223,6 @@ new gridjs.Grid({
     search: { enabled: true },
     sort: { enabled: true },
     pagination: { enabled: true, limit: 25 },
-    language: 'es-ES'
 }).render(document.getElementById('grid-container'));
 ```
 
@@ -258,13 +254,54 @@ new gridjs.Grid({
     search: { enabled: true },
     sort: { enabled: true },
     pagination: { enabled: true, limit: 50 },
-    language: 'es-ES'
 }).render(document.getElementById('grid-container'));
 ```
 
 ---
 
 ## Configuración de Columnas
+
+### ⚠️ No usar la opción `language`
+
+La opción `language` de GridJS **rompe el plugin de búsqueda** cuando se usa con
+`search: { enabled: true }`. El error que aparece en la consola es:
+
+```
+Uncaught TypeError: String.prototype.search called on null or undefined
+```
+
+Ocurre con cualquier valor (`'es-ES'`, `'es'`, `'en'`): el traductor interno de
+GridJS no encuentra las claves esperadas y el `input` de búsqueda se queda en
+estado `Loading...` sin llegar a renderizar la tabla.
+
+**Solución:** omitir `language` y traducir los rótulos que interesen mediante las
+opciones propias de cada componente:
+
+```javascript
+const grid = new gridjs.Grid({
+    columns: [ /* ... */ ],
+    server: { /* ... */ },
+    search: {
+        enabled: true,
+        placeholder: 'Buscar factura o cliente...'
+    },
+    sort: { enabled: true },
+    pagination: {
+        enabled: true,
+        limit: 25,
+        summary: true,
+        labels: {
+            first: '«',
+            last: '»',
+            prev: '‹',
+            next: '›',
+            of: 'de',
+            showing: 'Mostrando',
+            results: 'resultados'
+        }
+    }
+}).render(document.getElementById('grid-container'));
+```
 
 ### Nombres y IDs
 

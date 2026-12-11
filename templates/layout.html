@@ -7,13 +7,15 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="robots" content="noindex, nofollow" />
         <meta name="googlebot" content="noindex" />
-        <link rel="manifest" href="{% static 'manifest.json' %}" />
+        <link rel="manifest" href="{% url 'pwa_manifest' %}" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="theme-color" content="#fdfdfd" />
         <title>
-            {% block title %}Asados Km9{% endblock %}
+            {% block title %}{{ company.name|default:"Asados Km9" }}{% endblock %}
         </title>
-        <link rel="icon" href="{% static 'favicon.png' %}" type="image/png">
+        <link rel="icon" href="{% url 'favicon' %}" sizes="any" type="image/png">
+        <link rel="apple-touch-icon" href="{% url 'pwa_icon' 180 %}">
         <!-- CSS Base y Layout -->
         <meta name="color-scheme" content="light dark">
         <!-- Bootstrap 5 CSS -->
@@ -59,6 +61,10 @@
         <!-- Mensajes -->
         {% if messages %}
             {% include "includes/_messages.html" %}
+        {% endif %}
+        <!-- Aviso de factura por vencer (informativo, no bloquea) -->
+        {% if user.is_authenticated %}
+            {% include "includes/_billing_notice_modal.html" %}
         {% endif %}
         <!-- Contenido dinámico -->
         <main class="py-4 flex-grow-1 bg-body-tertiary">

@@ -4,11 +4,18 @@
     <div class="container d-flex align-items-center justify-content-center min-vh-100">
         <div class="card shadow" style="max-width: 400px; width: 100%;">
             <div class="card-header text-center bg-transparent border-0 pt-4">
-                <img src="{% static 'logo.png' %}"
-                     alt="Asados Km9"
-                     width="200"
-                     height="162"
-                     class="mb-2">
+                {% if company and company.logo %}
+                    <img src="{{ company.logo.url }}"
+                         alt="{{ company.name }}"
+                         width="200"
+                         class="mb-2">
+                {% else %}
+                    <img src="{% static 'logo.png' %}"
+                         alt="{{ company.name|default:'Asados Km9' }}"
+                         width="200"
+                         height="162"
+                         class="mb-2">
+                {% endif %}
                 <h2 class="h4 mt-2">Iniciar sesión</h2>
                 <p class="text-body-secondary small">Ingresa tus credenciales para acceder al sistema</p>
             </div>

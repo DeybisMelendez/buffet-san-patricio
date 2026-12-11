@@ -14,7 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from core.config import BUSINESS_INFO
+from billing.models import BusinessProfile
 from users.utils import (
     has_valid_role,
     user_can_add_inventory_movement,
@@ -2979,7 +2979,7 @@ def pre_invoice_table(request, table_id):
             "table": table,
             "items": items_list,
             "total": total,
-            "company": BUSINESS_INFO,
+            "company": BusinessProfile.get_solo(),
             "generated_at": timezone.localtime(timezone.now()),
             "waiter": waiter,
             "back_url": reverse("invoice_table", args=[table.id]),
@@ -3186,7 +3186,7 @@ def print_invoice(request, invoice_id):
     """Imprime una factura en formato térmico."""
     invoice = get_object_or_404(Invoice, id=invoice_id)
     items = invoice.get_items()
-    company = BUSINESS_INFO
+    company = BusinessProfile.get_solo()
 
     return render(
         request,
@@ -3207,7 +3207,7 @@ def print_invoice(request, invoice_id):
 def print_cash_register(request, register_id):
     """Imprime el arqueo de caja en formato térmico."""
     cash_register = get_object_or_404(CashRegister, id=register_id)
-    company = BUSINESS_INFO
+    company = BusinessProfile.get_solo()
 
     expected = cash_register.opening_amount + cash_register.total_contado
     total_cobrado = (

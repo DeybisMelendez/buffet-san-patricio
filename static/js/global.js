@@ -475,6 +475,58 @@
     };
 
     // ============================================
+    // AVISO DE FACTURA POR VENCER
+    // ============================================
+
+    window.initBillingNotice = function() {
+        var modal = document.getElementById('billingNoticeModal');
+        if (!modal) return;
+
+        var instance = null;
+        if (typeof bootstrap !== 'undefined') {
+            instance = new bootstrap.Modal(modal);
+        }
+
+        // Firma del aviso: cambia si cambia el estado de las facturas.
+        var signature = modal.getAttribute('data-billing-notice-signature') || '';
+        if (!signature) return;
+
+        var storageKey = 'billingNoticeShown';
+
+        function isShown() {
+            try {
+                return window.localStorage.getItem(storageKey) === signature;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function markShown() {
+            try {
+                window.localStorage.setItem(storageKey, signature);
+            } catch (e) {
+                // Sin localStorage el aviso se muestra en cada carga.
+            }
+        }
+
+        // Ya se mostro este aviso exacto: no se molesta de nuevo.
+        if (isShown()) return;
+
+        if (instance) {
+            instance.show();
+        } else {
+            modal.classList.add('show');
+            modal.style.display = 'block';
+            modal.setAttribute('aria-hidden', 'false');
+        }
+        markShown();
+
+        modal.addEventListener('hidden.bs.modal', function() {
+            markShown();
+        });
+    };
+
+    // ============================================
     // INITIALIZATION
     // ============================================
 
@@ -514,6 +566,9 @@
 
         // Init modal confirm
         initModalConfirm();
+
+        // Init aviso de factura por vencer
+        initBillingNotice();
     });
 
 })();

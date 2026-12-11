@@ -1,0 +1,172 @@
+{% extends "layout.html" %}
+{% load static %}
+{% load billing_tags %}
+{% block title %}Panel de Administración del Servidor{% endblock %}
+{% block body %}
+    <div class="container-fluid py-3">
+        <div class="row mb-3">
+            <div class="col">
+                <h4 class="mb-0">
+                    <span class="material-icons">admin_panel_settings</span>
+                    Panel de Administración del Servidor
+                </h4>
+            </div>
+            <div class="col-auto">
+                <a href="{% url 'server_invoice_generate' %}" class="btn btn-primary">
+                    <span class="material-icons">autorenew</span> Generar Factura Mensual
+                </a>
+            </div>
+        </div>
+        {% if not pdf_available %}
+            <div class="alert alert-warning" role="alert">
+                <span class="material-icons">warning</span>
+                WeasyPrint no está instalado en este entorno: la descarga del PDF no estará
+                disponible. Ejecute <code>pip install weasyprint</code>.
+            </div>
+        {% endif %}
+        <!-- Resumen -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-warning">
+                    <div class="card-body">
+                        <div class="text-body-secondary small text-uppercase">Pendiente de cobro</div>
+                        <div class="fs-3 fw-bold text-warning">{{ total_pending|currency:"NIO" }}</div>
+                        <div class="small text-body-secondary">
+                            {{ pending_count }} factura{{ pending_count|pluralize:"s" }} pendiente{{ pending_count|pluralize:"s" }}
+                            {% if due_soon_count %}· <span class="text-warning fw-bold">{{ due_soon_count }} por vencer</span>{% endif %}
+                            {% if overdue_count %}
+                                · <span class="text-danger fw-bold">{{ overdue_count }} vencida{{ overdue_count|pluralize:"s" }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-success">
+                    <div class="card-body">
+                        <div class="text-body-secondary small text-uppercase">Cobrado</div>
+                        <div class="fs-3 fw-bold text-success">{{ total_paid|currency:"NIO" }}</div>
+                        <div class="small text-body-secondary">Facturas marcadas como pagadas</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-secondary">
+                    <div class="card-body">
+                        <div class="text-body-secondary small text-uppercase">Anulado</div>
+                        <div class="fs-3 fw-bold text-secondary">{{ total_voided|currency:"NIO" }}</div>
+                        <div class="small text-body-secondary">Facturas anuladas</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-primary">
+                    <div class="card-body">
+                        <div class="text-body-secondary small text-uppercase">Cobro Mensual</div>
+                        <div class="fs-6 fw-bold">{{ issuer_profile.client_name|default:"Sin configurar" }}</div>
+                        <div class="small text-body-secondary">{{ issuer_profile.monthly_amount|currency:"NIO" }} por periodo de 30 días</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row g-3">
+            <!-- Accesos rápidos -->
+            <div class="col-12 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <span class="material-icons">settings</span> Configuración
+                        </h5>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'server_business_settings' %}"
+                           class="list-group-item list-group-item-action">
+                            <span class="material-icons">storefront</span>
+                            <strong>Información del Negocio</strong>
+                            <div class="small text-body-secondary ps-4">
+                                {{ business_profile.name|default:"Sin configurar" }} · logo, RUC, dirección, teléfono
+                            </div>
+                        </a>
+                        <a href="{% url 'server_issuer_settings' %}"
+                           class="list-group-item list-group-item-action">
+                            <span class="material-icons">account_balance</span>
+                            <strong>Emisor, Cliente y Cobro Mensual</strong>
+                            <div class="small text-body-secondary ps-4">Datos del emisor, cliente, monto mensual y cuentas de depósito</div>
+                        </a>
+                        <a href="{% url 'server_invoice_list' %}"
+                           class="list-group-item list-group-item-action">
+                            <span class="material-icons">receipt_long</span>
+                            <strong>Facturas de Servicio</strong>
+                            <div class="small text-body-secondary ps-4">Listado, pago, anulación y PDF</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Facturas recientes -->
+            <div class="col-12 col-lg-8">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <span class="material-icons">history</span> Facturas Recientes
+                        </h5>
+                        <a href="{% url 'server_invoice_list' %}"
+                           class="btn btn-sm btn-outline-primary">Ver todas</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>No.</th>
+                                    <th>Emisión</th>
+                                    <th>Vencimiento</th>
+                                    <th class="text-end">Total</th>
+                                    <th class="text-center">Estado</th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in recent_invoices %}
+                                    <tr>
+                                        <td>
+                                            <strong>#{{ invoice.display_number }}</strong>
+                                        </td>
+                                        <td>{{ invoice.issue_date|date_long }}</td>
+                                        <td>{{ invoice.due_date|date_long }}</td>
+                                        <td class="text-end">{{ invoice.total|currency:"NIO" }}</td>
+                                        <td class="text-center">
+                                            {% if invoice.status == "PAGADA" %}
+                                                <span class="badge bg-success">Pagada</span>
+                                            {% elif invoice.status == "ANULADA" %}
+                                                <span class="badge bg-secondary">Anulada</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark">Pendiente</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <a href="{% url 'server_invoice_detail' invoice.number %}"
+                                                   class="btn btn-secondary"
+                                                   title="Ver">
+                                                    <span class="material-icons" style="font-size: 1rem;">visibility</span>
+                                                </a>
+                                                <a href="{% url 'server_invoice_pdf' invoice.number %}"
+                                                   class="btn btn-primary"
+                                                   title="Descargar PDF">
+                                                    <span class="material-icons" style="font-size: 1rem;">picture_as_pdf</span>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Todavía no hay facturas de servicio.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

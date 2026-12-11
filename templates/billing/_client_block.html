@@ -1,0 +1,12 @@
+{% comment %}
+Bloque reutilizable con los datos del cliente único al que se le factura.
+Uso: {% include "billing/_client_block.html" with issuer=issuer %}
+{% endcomment %}
+<div class="fw-bold">{{ issuer.client_name|default:"—" }}</div>
+{% if issuer.client_contact_name %}<div>{{ issuer.client_contact_name }}</div>{% endif %}
+{% if issuer.client_ruc %}<div class="small text-body-secondary">{{ issuer.client_ruc }}</div>{% endif %}
+{% if issuer.client_phone %}<div class="small text-body-secondary">{{ issuer.client_phone }}</div>{% endif %}
+{% if issuer.client_email %}<div class="small text-body-secondary">{{ issuer.client_email }}</div>{% endif %}
+{% if issuer.client_address %}
+    <div class="small text-body-secondary">{{ issuer.client_address|linebreaksbr }}</div>
+{% endif %}

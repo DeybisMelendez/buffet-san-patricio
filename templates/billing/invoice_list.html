@@ -1,0 +1,152 @@
+{% extends "layout.html" %}
+{% load static %}
+{% load billing_tags %}
+{% block title %}Facturas de Servicio{% endblock %}
+{% block extra_css %}
+    <style>
+    .gridjs-wrapper { box-shadow: none; }
+    .gridjs-table { width: 100%; font-size: 0.875rem; }
+    .gridjs-th, .gridjs-td { padding: 0.5rem; white-space: nowrap; }
+    </style>
+{% endblock %}
+{% block body %}
+    <div class="container-fluid py-3">
+        <div class="row mb-3">
+            <div class="col">
+                <h4 class="mb-0">
+                    <span class="material-icons">receipt_long</span> Facturas de Servicio
+                </h4>
+            </div>
+            <div class="col-auto d-flex gap-2">
+                <a href="{% url 'server_invoice_generate' %}" class="btn btn-success">
+                    <span class="material-icons">autorenew</span> Generar Mensual
+                </a>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">Filtros</h6>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Estado</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="PENDIENTE" {% if status == "PENDIENTE" %}selected{% endif %}>Pendiente</option>
+                            <option value="PAGADA" {% if status == "PAGADA" %}selected{% endif %}>Pagada</option>
+                            <option value="ANULADA" {% if status == "ANULADA" %}selected{% endif %}>Anulada</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-secondary btn-sm">
+                            <span class="material-icons">search</span> Filtrar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div id="grid-toolbar"></div>
+                <div id="billing_invoices_grid"></div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script>
+(function() {
+    'use strict';
+
+    if (typeof gridjs === 'undefined') {
+        GridUtils.showError('billing_invoices_grid', 'GridJS no está disponible. Recargue la página.');
+        return;
+    }
+
+    var container = document.getElementById('billing_invoices_grid');
+    if (!container) return;
+
+    GridUtils.showLoading('billing_invoices_grid');
+    container.innerHTML = '';
+
+    var apiBase = '/api/server/invoices/?status={{ status|urlencode }}';
+
+    function formatStatus(status) {
+        if (status === 'PAGADA') return '<span class="badge bg-success">Pagada</span>';
+        if (status === 'ANULADA') return '<span class="badge bg-secondary">Anulada</span>';
+        return '<span class="badge bg-warning text-dark">Pendiente</span>';
+    }
+
+    function formatMoney(value) {
+        var amount = parseFloat(value || 0);
+        var parts = amount.toFixed(2).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return parts.join(',') + ' NIO';
+    }
+
+    var grid = new gridjs.Grid({
+        columns: [
+            { name: 'No.', id: 'number', sort: { enabled: true } },
+            { name: 'Emisión', id: 'issue_date', sort: { enabled: true } },
+            { name: 'Vencimiento', id: 'due_date', sort: { enabled: true } },
+            { name: 'Total', id: 'total', sort: { enabled: true }, formatter: function(cell) {
+                return formatMoney(cell);
+            }},
+            { name: 'Estado', id: 'status', sort: { enabled: true }, formatter: function(cell) {
+                return gridjs.html(formatStatus(cell));
+            }},
+            {
+                name: 'Acciones',
+                id: 'actions',
+                sort: false,
+                formatter: function(cell) {
+                    return gridjs.html(
+                        '<div class="btn-group btn-group-sm" role="group">' +
+                        '<a href="/server/invoices/' + cell + '/" class="btn btn-secondary" title="Ver">' +
+                        '<span class="material-icons" style="font-size:1rem;">visibility</span></a>' +
+                        '<a href="/server/invoices/' + cell + '/pdf/" class="btn btn-primary" title="Descargar PDF">' +
+                        '<span class="material-icons" style="font-size:1rem;">picture_as_pdf</span></a>' +
+                        '</div>'
+                    );
+                }
+            }
+        ],
+        server: {
+            url: apiBase,
+            then: function(data) {
+                return data.results.map(function(inv) {
+                    return [
+                        gridjs.html('<strong>#' + inv.number + '</strong>'),
+                        inv.issue_date,
+                        inv.due_date,
+                        inv.total,
+                        inv.status,
+                        inv.invoice_number
+                    ];
+                });
+            },
+            total: function(data) { return data.count; }
+        },
+        search: { enabled: true, placeholder: 'Buscar factura...' },
+        sort: { enabled: true },
+        pagination: {
+            enabled: true,
+            limit: 25,
+            limits: [10, 25, 50, 100],
+            summary: true,
+            labels: { first: '«', last: '»', prev: '‹', next: '›' }
+        }
+    }).render(container);
+
+    grid.on('ready', function() {
+        GridUtils.addToolbar('grid-toolbar', 'billing_invoices_grid', 'facturas-servicio');
+    });
+
+    grid.on('error', function(err) {
+        console.error('GridJS error:', err);
+        GridUtils.showError('billing_invoices_grid', 'Error al cargar los datos. Por favor recargue la página.');
+    });
+})();
+    </script>
+{% endblock %}

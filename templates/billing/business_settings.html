@@ -1,0 +1,96 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block title %}Información del Negocio{% endblock %}
+{% block body %}
+    <div class="container-fluid py-3">
+        <div class="row mb-3">
+            <div class="col">
+                <h4 class="mb-0">
+                    <span class="material-icons">storefront</span> Información del Negocio
+                </h4>
+                <small class="text-body-secondary">
+                    Estos datos aparecen en las comandas, los tickets de factura y los arqueos de caja.
+                </small>
+            </div>
+            <div class="col-auto">
+                <a href="{% url 'server_dashboard' %}" class="btn btn-secondary">
+                    <span class="material-icons">arrow_back</span> Volver
+                </a>
+            </div>
+        </div>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-12 col-lg-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Datos del Negocio</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                            <div class="row g-3">
+                                <div class="col-12 col-md-8">
+                                    <label for="{{ form.name.id_for_label }}" class="form-label">Nombre *</label>
+                                    {{ form.name }}
+                                    {% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.ruc.id_for_label }}" class="form-label">RUC / Identificación</label>
+                                    {{ form.ruc }}
+                                    {% for error in form.ruc.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ form.address.id_for_label }}" class="form-label">Dirección</label>
+                                    {{ form.address }}
+                                    {% for error in form.address.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.phone.id_for_label }}" class="form-label">Teléfono</label>
+                                    {{ form.phone }}
+                                    {% for error in form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.email.id_for_label }}" class="form-label">Correo Electrónico</label>
+                                    {{ form.email }}
+                                    {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.slogan.id_for_label }}" class="form-label">Eslogan</label>
+                                    {{ form.slogan }}
+                                    {% for error in form.slogan.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Logotipo</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if profile.logo %}
+                                <div class="text-center mb-3">
+                                    <img src="{{ profile.logo.url }}"
+                                         alt="{{ profile.name }}"
+                                         class="img-fluid rounded"
+                                         style="max-height: 140px">
+                                </div>
+                            {% endif %}
+                            {{ form.logo }}
+                            {% for error in form.logo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            <p class="small text-body-secondary mt-2 mb-0">
+                                Si no carga un logotipo, se usará el logo predeterminado del sistema.
+                            </p>
+                        </div>
+                        <div class="card-footer text-end">
+                            <button type="submit" class="btn btn-primary">
+                                <span class="material-icons">save</span> Guardar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+{% endblock %}
