@@ -122,7 +122,9 @@ class IssuerProfile(SingletonModel):
     notice_days = models.PositiveIntegerField(
         default=5,
         verbose_name="Días de aviso",
-        help_text=("Días antes del vencimiento en que se comienza a recordar el pago."),
+        help_text=(
+            "Días antes del inicio del periodo en que se comienza a recordar el pago."
+        ),
     )
     default_notes = models.TextField(
         blank=True,
@@ -373,15 +375,19 @@ class BillingInvoice(models.Model):
         """
         Estado del aviso de pago: 'VENCIDA', 'POR_VENCER' o None.
 
-        Una factura está 'POR_VENCER' cuando le quedan `notice_days` días o
-        menos para vencer.
+        Una factura está 'POR_VENCER' cuando faltan `notice_days` días o menos
+        para que inicie el periodo facturado (o cuando ya inició y aún no
+        vence). Se considera 'VENCIDA' cuando la fecha de vencimiento ya pasó.
         """
         if self.status != "PENDIENTE":
             return None
-        days = self.days_until_due
-        if days < 0:
+        if self.due_date < timezone.localdate():
             return "VENCIDA"
-        if days <= IssuerProfile.get_solo().notice_days:
+        # El aviso se mide desde el inicio del periodo. Las facturas antiguas
+        # sin periodo (`period_start` nulo) usan la fecha de vencimiento.
+        start = self.period_start or self.due_date
+        days_until_start = (start - timezone.localdate()).days
+        if days_until_start <= IssuerProfile.get_solo().notice_days:
             return "POR_VENCER"
         return None
 
@@ -390,15 +396,21 @@ class BillingInvoice(models.Model):
         """
         Facturas pendientes que requieren recordatorio de pago.
 
-        Incluye las ya vencidas y las que vencen dentro de la ventana de
-        `notice_days` configurada en el emisor.
+        Incluye las ya vencidas y las cuyo periodo inicia (o ya inició) dentro
+        de la ventana de `notice_days` configurada en el emisor. Las facturas
+        antiguas sin periodo usan la fecha de vencimiento como referencia.
         """
         today = today or timezone.localdate()
         window = IssuerProfile.get_solo().notice_days
-        return cls.objects.filter(
-            status="PENDIENTE",
-            due_date__lte=today + timedelta(days=window),
-        ).order_by("due_date")
+        deadline = today + timedelta(days=window)
+        return (
+            cls.objects.filter(status="PENDIENTE")
+            .filter(
+                models.Q(period_start__isnull=False, period_start__lte=deadline)
+                | models.Q(period_start__isnull=True, due_date__lte=deadline)
+            )
+            .order_by("due_date")
+        )
 
     def get_items(self):
         return self.items.select_related(None).all()

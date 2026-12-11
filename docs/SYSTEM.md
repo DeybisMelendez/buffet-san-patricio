@@ -432,12 +432,16 @@ Cuando existe una factura `PENDIENTE` por vencer o vencida, se muestra un pop up
   `billing_currency_code` en todas las plantillas. El modal se incluye desde
   `templates/layout.html` mediante `templates/includes/_billing_notice_modal.html`.
 - **Estados**: `BillingInvoice.notice_state` devuelve `VENCIDA` (la fecha de
-  vencimiento ya pasó), `POR_VENCER` (faltan `notice_days` días o menos) o
+  vencimiento ya pasó), `POR_VENCER` (faltan `notice_days` días o menos para que
+  **inicie** el periodo facturado, o el periodo ya inició y aún no vence) o
   `None` (no requiere aviso).
 - **Ventana de aviso**: `BillingInvoice.pending_payment_notices()` devuelve las
-  facturas pendientes con `due_date <= hoy + notice_days`. Los `notice_days` son
-  independientes del plazo de pago: controlan solo cuándo comienza el
-  recordatorio, no cuándo vence la factura.
+  facturas pendientes con `period_start <= hoy + notice_days`. Los `notice_days`
+  cuentan desde el **inicio del periodo** (`period_start`), no desde el
+  vencimiento: controlan cuándo comienza el recordatorio, no cuándo vence la
+  factura. Las facturas antiguas sin periodo usan `due_date` como referencia.
+  Ejemplo: periodo del 1 al 30 de diciembre con `notice_days = 5` → el aviso
+  comienza el 26 de noviembre.
 - **Repetición**: `static/js/global.js` (`initBillingNotice`) guarda en
   `localStorage` la firma del aviso (`numero:ESTADO,...`). El pop up no vuelve a
   mostrarse mientras la firma no cambie (por ejemplo, al marcar una factura como
