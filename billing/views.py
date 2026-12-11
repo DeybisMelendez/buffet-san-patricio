@@ -80,10 +80,15 @@ def dashboard(request):
 
     issuer = IssuerProfile.get_solo()
     today = timezone.localdate()
-    due_soon_count = pending.filter(
-        due_date__gte=today,
-        due_date__lte=today + timedelta(days=issuer.notice_days),
-    ).count()
+    notice_deadline = today + timedelta(days=issuer.notice_days)
+    due_soon_count = (
+        pending.filter(due_date__gte=today)
+        .filter(
+            Q(period_start__isnull=False, period_start__lte=notice_deadline)
+            | Q(period_start__isnull=True, due_date__lte=notice_deadline)
+        )
+        .count()
+    )
 
     context = {
         "business_profile": BusinessProfile.get_solo(),

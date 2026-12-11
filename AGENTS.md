@@ -156,8 +156,9 @@ buffet-san-patricio/
 - Generación automática de la factura mensual (periodo de `payment_days` días inclusive)
 - Descarga del PDF de la factura (WeasyPrint)
 - **Aviso de pago**: pop up recordatorio a todos los usuarios autenticados cuando hay
-  una factura por vencer o vencida. Se activa `notice_days` días antes del vencimiento
-  (fin del periodo contratado). Es informativo: nunca bloquea el uso del sistema.
+  una factura por vencer o vencida. Se activa `notice_days` días antes del inicio del
+  periodo contratado (`period_start`) y se mantiene durante el periodo y al vencer.
+  Es informativo: nunca bloquea el uso del sistema.
 
 ---
 

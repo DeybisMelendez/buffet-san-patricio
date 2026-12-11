@@ -1,5 +1,20 @@
+# Dependencias de produccion (Python 3.12+).
+# Incluye dependencias directas y transitivas fijadas para que el deploy
+# coincida exactamente con el entorno del proyecto.
 asgiref==3.10.0
+brotli==1.2.1
+cffi==2.1.1
+cssselect2==0.10.1
 Django==5.2.7
+fonttools==4.69.1
+pillow==13.0.0
+pycparser==3.12
+pydyf==0.13.0
+pyphen==0.19.0
 python-dotenv==1.2.1
 sqlparse==0.5.3
+tinycss2==1.5.1
+tinyhtml5==2.1.0
 weasyprint==70.0
+webencodings==0.6.1
+zopfli==0.4.3
