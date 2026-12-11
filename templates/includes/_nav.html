@@ -18,17 +18,30 @@
     <div class="container">
         <a href="{% url 'dashboard' %}"
            class="navbar-brand fw-bold text-primary d-flex align-items-center gap-2"
-           title="Asados Km9">
-            <img src="{% static 'logo.png' %}"
-                 alt="Asados Km9"
-                 width="52"
-                 height="42"
-                 class="nav-logo d-none d-sm-block">
-            <img src="{% static 'favicon.png' %}"
-                 alt="Asados Km9"
-                 width="40"
-                 height="32"
-                 class="nav-logo d-block d-sm-none">
+           title="{{ company.name|default:'Asados Km9' }}">
+            {% if company and company.logo %}
+                <img src="{{ company.logo.url }}"
+                     alt="{{ company.name }}"
+                     width="52"
+                     height="42"
+                     class="nav-logo d-none d-sm-block">
+                <img src="{{ company.logo.url }}"
+                     alt="{{ company.name }}"
+                     width="40"
+                     height="32"
+                     class="nav-logo d-block d-sm-none">
+            {% else %}
+                <img src="{% static 'logo.png' %}"
+                     alt="{{ company.name|default:'Asados Km9' }}"
+                     width="52"
+                     height="42"
+                     class="nav-logo d-none d-sm-block">
+                <img src="{% static 'favicon.png' %}"
+                     alt="{{ company.name|default:'Asados Km9' }}"
+                     width="40"
+                     height="32"
+                     class="nav-logo d-block d-sm-none">
+            {% endif %}
         </a>
         <button class="navbar-toggler"
                 type="button"
@@ -91,7 +104,9 @@
                                     <i class="material-icons">edit</i> Conversor Manual
                                 </a>
                             </li>
-                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
                             <li>
                                 <a href="{% url 'conversion_history' %}" class="dropdown-item">
                                     <i class="material-icons">history</i> Historial de Conversiones
@@ -206,12 +221,16 @@
                                     <a href="/admin/" class="dropdown-item" target="_blank">Panel Admin</a>
                                 </li>
                             {% endif %}
-                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
                             <li class="dropdown-header fw-bold text-primary small text-uppercase">Mesas</li>
                             <li>
                                 <a href="{% url 'table_management_list' %}" class="dropdown-item"><i class="material-icons">table_restaurant</i> Administrar Mesas</a>
                             </li>
-                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
                             <li class="dropdown-header fw-bold text-primary small text-uppercase">Inventario</li>
                             <li>
                                 <a href="{% url 'ingredient_list' %}" class="dropdown-item"><i class="material-icons">egg_alt</i> Listado de Ingredientes</a>
@@ -231,9 +250,44 @@
                         </ul>
                     </li>
                 {% endif %}
+                <!-- 8. Panel del Administrador del Servidor (solo superusuarios) -->
+                {% if user.is_superuser %}
+                    <li class="nav-item dropdown">
+                        <a href="#"
+                           class="nav-link dropdown-toggle"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <i class="material-icons">dns</i> Servidor
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a href="{% url 'server_dashboard' %}" class="dropdown-item"><i class="material-icons">admin_panel_settings</i> Panel del Servidor</a>
+                            </li>
+                            <li>
+                                <a href="{% url 'server_business_settings' %}" class="dropdown-item"><i class="material-icons">storefront</i> Información del Negocio</a>
+                            </li>
+                            <li>
+                                <a href="{% url 'server_issuer_settings' %}" class="dropdown-item"><i class="material-icons">account_balance</i> Emisor, Cliente y Cobro Mensual</a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <a href="{% url 'server_invoice_list' %}" class="dropdown-item"><i class="material-icons">receipt_long</i> Facturas de Servicio</a>
+                            </li>
+                            <li>
+                                <a href="{% url 'server_invoice_generate' %}" class="dropdown-item"><i class="material-icons">autorenew</i> Generar Factura Mensual</a>
+                            </li>
+                        </ul>
+                    </li>
+                {% endif %}
             </ul>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="theme-toggle" title="Cambiar tema">
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        id="theme-toggle"
+                        title="Cambiar tema">
                     <span class="material-icons">light_mode</span>
                 </button>
                 <form method="post" action="{% url 'logout' %}" class="d-flex">

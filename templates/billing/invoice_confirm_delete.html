@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% load static %}
+{% load billing_tags %}
+{% block title %}Eliminar Factura{% endblock %}
+{% block body %}
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0">
+                            <span class="material-icons">warning</span> Confirmar eliminación
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p>¿Está seguro que desea eliminar la factura?</p>
+                        <div class="alert alert-danger mb-0">
+                            <strong>#{{ invoice.display_number }}</strong>
+                            <br>
+                            {{ issuer.client_name }}
+                            <br>
+                            <span class="small">Emitida el {{ invoice.issue_date|date_long }}</span>
+                        </div>
+                        <p class="small text-body-secondary mt-2 mb-0">
+                            Solo se pueden eliminar facturas pendientes. El número queda libre
+                            para ser reutilizado.
+                        </p>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2">
+                        <a href="{% url 'server_invoice_detail' invoice.number %}"
+                           class="btn btn-secondary">Cancelar</a>
+                        <form method="post"
+                              action="{% url 'server_invoice_delete' invoice.number %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <span class="material-icons">delete</span> Eliminar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

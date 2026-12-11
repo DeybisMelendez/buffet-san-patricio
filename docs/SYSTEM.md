@@ -336,6 +336,116 @@ Recetas para convertir ingredientes (ej: preparar masa desde harina y huevos).
 - `quantity`: Cantidad
 - `is_input`: Si es entrada (True) o salida (False)
 
+### 10. Panel de Administración del Servidor
+
+Módulo para el administrador del servidor: configura la identidad del negocio que
+opera el sistema, los datos del emisor de las facturas de servicio y administra el
+cobro mensual a un **único cliente**.
+
+**Acceso:** exclusivamente superusuarios (`user.is_superuser`).
+
+> El superusuario principal es `admin` con contraseña `1234`. **No se debe
+> eliminar ni desactivar**, es el único acceso al panel. Detalles y comandos
+> de verificación en [ADMIN_ACCESS.md](ADMIN_ACCESS.md).
+
+**URLs principales:**
+- `/server/` - Panel principal con indicadores
+- `/server/business/` - Información del negocio (POS)
+- `/server/issuer/` - Emisor, cliente único, cobro mensual y cuentas bancarias
+- `/server/invoices/` - Facturas de servicio
+- `/server/invoices/generate/` - Generar la factura mensual
+- `/server/invoices/<numero>/pdf/` - Descargar el PDF
+
+> Las URLs de las facturas de servicio usan el **número de factura** (el mismo
+> que se muestra en pantalla), no el PK interno. Así el identificador visible y
+> el de la URL coinciden. Si la factura no existe o fue eliminada, la vista
+> registra un mensaje y redirige a `/server/invoices/` en lugar de mostrar un
+> 404 con detalle técnico.
+
+**Modelos:**
+
+#### BusinessProfile (singleton)
+Identidad del negocio que usa el POS. Reemplaza a los datos antes hardcodeados en
+`core/config.py` y se usa en comandas, tickets de factura y arqueos de caja.
+- `name`, `logo`, `ruc`, `address`, `phone`, `email`, `slogan`
+
+#### IssuerProfile (singleton)
+Contiene toda la configuración de facturación en una sola pantalla:
+- **Emisor:** `name`, `logo`, `ruc`, `address`, `phone`, `email`, `slogan`
+- **Facturación:** `currency_code` (moneda, por defecto `NIO`), `invoice_prefix`
+  (prefijo del número), `payment_days` (duración del periodo de servicio, por
+  defecto 30 días) y `notice_days` (días de aviso antes del vencimiento, por
+  defecto 5)
+- **Notas:** `default_notes`, impresas en cada factura
+- **Cliente único:** `client_name`, `client_contact_name`, `client_ruc`,
+  `client_address`, `client_phone`, `client_email`
+- **Cobro mensual:** `system_name` (sistema facturado), `service_description`
+  (base de la línea de la factura) y `monthly_amount`
+
+Métodos útiles:
+- `get_due_date(period_end)`: fecha de vencimiento (es el fin del periodo contratado)
+- `get_service_line(period_start, period_end)`: descripción de la línea de servicio
+- `next_period(reference_date)`: siguiente periodo a facturar, de `payment_days` días
+  (inclusivos)
+- `find_existing_period_invoice(period_start, period_end)`: factura vigente que ya
+  cubre el periodo (evita duplicados)
+
+#### BankAccount
+Cuentas donde el emisor recibe los pagos. Se imprimen en las notas del PDF.
+- `bank_name`, `account_holder`, `account_number`
+- `account_type`: BANCO, LAFISE, BILLETERA, OTRO
+- `sort_order`, `is_active`
+
+#### BillingInvoice
+Factura de servicio.
+- `number`: Número único consecutivo (se asigna automáticamente)
+- `issue_date`, `due_date`
+- `period_start`, `period_end`: Periodo facturado (`payment_days` días inclusivos).
+  El `due_date` coincide con `period_end`: la factura vence al finalizar el
+  periodo contratado.
+- `subtotal`, `total`
+- `status`: PENDIENTE, PAGADA, ANULADA
+- `paid_at`, `notes`, `created_by`
+
+#### BillingInvoiceItem
+- `invoice`, `description`, `quantity`, `rate`, `amount`
+
+**Generación del PDF:**
+Se usa **WeasyPrint** para convertir `templates/billing/pdf/invoice_pdf.html` en un
+PDF A4 descargable. El logotipo se incrusta como *data URI* en base64 para que
+WeasyPrint lo resuelva sin depender del sistema de archivos.
+
+**Ciclo de cobro (`payment_days` días):**
+1. `period_start` = último `period_end` + 1 día (o hoy si no hay facturas previas)
+2. `period_end` = `period_start` + `payment_days` - 1 días (periodo inclusivo)
+3. Vencimiento (`due_date`) = `period_end`, es decir, al finalizar el periodo
+   contratado
+4. No se generan duplicados para el mismo periodo
+
+**Aviso de pago (pop up recordatorio):**
+
+Cuando existe una factura `PENDIENTE` por vencer o vencida, se muestra un pop up a
+**todos los usuarios autenticados** en cada carga de página.
+
+- **Implementación**: `billing/context_processors.py` (context processor
+  `billing_notices`) inyecta `billing_notices`, `billing_notice_total` y
+  `billing_currency_code` en todas las plantillas. El modal se incluye desde
+  `templates/layout.html` mediante `templates/includes/_billing_notice_modal.html`.
+- **Estados**: `BillingInvoice.notice_state` devuelve `VENCIDA` (la fecha de
+  vencimiento ya pasó), `POR_VENCER` (faltan `notice_days` días o menos) o
+  `None` (no requiere aviso).
+- **Ventana de aviso**: `BillingInvoice.pending_payment_notices()` devuelve las
+  facturas pendientes con `due_date <= hoy + notice_days`. Los `notice_days` son
+  independientes del plazo de pago: controlan solo cuándo comienza el
+  recordatorio, no cuándo vence la factura.
+- **Repetición**: `static/js/global.js` (`initBillingNotice`) guarda en
+  `localStorage` la firma del aviso (`numero:ESTADO,...`). El pop up no vuelve a
+  mostrarse mientras la firma no cambie (por ejemplo, al marcar una factura como
+  pagada).
+- **No bloquea**: el aviso es puramente informativo. El usuario puede cerrarlo y
+  seguir usando el sistema con normalidad. El texto visible al usuario final no
+  menciona ninguna medida de bloqueo.
+
 ---
 
 ## Modelos de Datos
@@ -406,6 +516,11 @@ Recetas para convertir ingredientes (ej: preparar masa desde harina y huevos).
 | `InvoiceItem` | Items de una factura | No |
 | `CashRegister` | Arqueos de caja | No |
 | `Company` | Datos de la empresa | No |
+| `BusinessProfile` | Identidad del negocio (POS) | No |
+| `IssuerProfile` | Datos del emisor, cliente único y cobro mensual | No |
+| `BankAccount` | Cuentas bancarias del emisor | No |
+| `BillingInvoice` | Facturas de servicio | No |
+| `BillingInvoiceItem` | Líneas de la factura de servicio | No |
 
 ---
 
@@ -625,6 +740,7 @@ El sistema expone endpoints JSON para consumo por GridJS y otras herramientas.
 | `/api/orders-report/` | Reporte de órdenes con paginación |
 | `/api/sales-today/` | Ventas del día actual |
 | `/api/cash/status/` | Estado de caja actual |
+| `/api/server/invoices/` | Facturas de servicio con paginación |
 
 ### Formato de Respuesta
 
@@ -787,6 +903,25 @@ python manage.py collectstatic
 ### Respaldo de Base de Datos
 
 El archivo `db.sqlite3` contiene todos los datos. Respaldar regularmente.
+
+### Usuario Administrador
+
+El usuario `admin` es el superusuario principal del sistema y el único acceso
+al panel de administración del servidor (`/server/`). Contraseña: `1234`.
+
+**No eliminar ni desactivar este usuario.** Si se cambia o se pierde, se
+restablece con:
+
+```bash
+python manage.py shell -c "
+from django.contrib.auth.models import User
+u = User.objects.get(username='admin')
+u.set_password('1234')
+u.save()
+"
+```
+
+Ver [ADMIN_ACCESS.md](ADMIN_ACCESS.md) para el detalle completo.
 
 ---
 

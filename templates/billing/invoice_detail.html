@@ -1,0 +1,164 @@
+{% extends "layout.html" %}
+{% load static %}
+{% load billing_tags %}
+{% block title %}Factura #{{ invoice.display_number }}{% endblock %}
+{% block body %}
+    <div class="container-fluid py-3">
+        <div class="row mb-3">
+            <div class="col">
+                <h4 class="mb-0">
+                    <span class="material-icons">receipt_long</span> Factura #{{ invoice.display_number }}
+                </h4>
+                <small class="text-body-secondary">{{ issuer.client_name }}</small>
+            </div>
+            <div class="col-auto d-flex gap-2 flex-wrap">
+                <a href="{% url 'server_invoice_list' %}" class="btn btn-secondary">
+                    <span class="material-icons">arrow_back</span> Volver
+                </a>
+                <a href="{% url 'server_invoice_preview' invoice.number %}"
+                   class="btn btn-outline-secondary"
+                   target="_blank">
+                    <span class="material-icons">visibility</span> Vista Previa
+                </a>
+                <a href="{% url 'server_invoice_pdf' invoice.number %}"
+                   class="btn btn-primary">
+                    <span class="material-icons">picture_as_pdf</span> Descargar PDF
+                </a>
+                {% if invoice.status == "PENDIENTE" %}
+                    <a href="{% url 'server_invoice_pay' invoice.number %}"
+                       class="btn btn-success">
+                        <span class="material-icons">paid</span> Marcar Pagada
+                    </a>
+                    <a href="{% url 'server_invoice_void' invoice.number %}"
+                       class="btn btn-outline-warning">
+                        <span class="material-icons">block</span> Anular
+                    </a>
+                    <a href="{% url 'server_invoice_delete' invoice.number %}"
+                       class="btn btn-outline-danger">
+                        <span class="material-icons">delete</span> Eliminar
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-12 col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Detalle</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6 col-xl-3">
+                                <div class="small text-body-secondary text-uppercase">Emisión</div>
+                                <div class="fw-semibold">{{ invoice.issue_date|date_long }}</div>
+                            </div>
+                            <div class="col-12 col-sm-6 col-xl-3">
+                                <div class="small text-body-secondary text-uppercase">Vencimiento</div>
+                                <div class="fw-semibold">{{ invoice.due_date|date_long }}</div>
+                            </div>
+                            <div class="col-12 col-sm-6 col-xl-3">
+                                <div class="small text-body-secondary text-uppercase">Periodo</div>
+                                <div class="fw-semibold">
+                                    {% if invoice.period_start and invoice.period_end %}
+                                        {{ invoice.period_start|date_short }} – {{ invoice.period_end|date_long }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm-6 col-xl-3">
+                                <div class="small text-body-secondary text-uppercase">Estado</div>
+                                <div>
+                                    {% if invoice.status == "PAGADA" %}
+                                        <span class="badge bg-success">Pagada</span>
+                                        {% if invoice.paid_at %}
+                                            <small class="text-body-secondary d-block">{{ invoice.paid_at|date:"d/m/Y H:i" }}</small>
+                                        {% endif %}
+                                    {% elif invoice.status == "ANULADA" %}
+                                        <span class="badge bg-secondary">Anulada</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Pendiente</span>
+                                        {% if invoice.is_overdue %}<small class="text-danger d-block">Vencida</small>{% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% if invoice.period_start and invoice.period_end %}
+                            <div class="alert alert-info">
+                                <span class="material-icons">date_range</span>
+                                Periodo facturado: del {{ invoice.period_start|date_long }} al {{ invoice.period_end|date_long }}
+                            </div>
+                        {% endif %}
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Artículo</th>
+                                        <th class="text-center">Cantidad</th>
+                                        <th class="text-end">Tasa</th>
+                                        <th class="text-end">Importe</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in items %}
+                                        <tr>
+                                            <td>{{ item.description }}</td>
+                                            <td class="text-center">{{ item.quantity|floatformat:2 }}</td>
+                                            <td class="text-end">{{ item.rate|currency:issuer.currency_code }}</td>
+                                            <td class="text-end fw-semibold">{{ item.amount|currency:issuer.currency_code }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3" class="text-end fw-bold">Total:</td>
+                                        <td class="text-end fw-bold fs-6">{{ invoice.total|currency:issuer.currency_code }}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        {% if invoice.notes %}
+                            <div class="mt-3">
+                                <div class="small text-body-secondary text-uppercase">Notas</div>
+                                <div class="border rounded p-2 bg-body-tertiary"
+                                     style="white-space: pre-line">{{ invoice.notes }}</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Cliente</h5>
+                    </div>
+                    <div class="card-body">{% include "billing/_client_block.html" with issuer=issuer %}</div>
+                    <div class="card-footer">
+                        <a href="{% url 'server_issuer_settings' %}"
+                           class="btn btn-sm btn-outline-primary w-100">
+                            <span class="material-icons">settings</span> Configurar Cliente
+                        </a>
+                    </div>
+                </div>
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">Emisor</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="fw-bold">{{ issuer.name }}</div>
+                        {% if issuer.ruc %}<div class="small text-body-secondary">{{ issuer.ruc }}</div>{% endif %}
+                        <div class="small text-body-secondary">
+                            Creada por
+                            {% if invoice.created_by %}
+                                {{ invoice.created_by.username }}
+                            {% else %}
+                                sistema
+                            {% endif %}
+                            el {{ invoice.created_at|date:"d/m/Y H:i" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

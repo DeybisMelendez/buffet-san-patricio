@@ -60,6 +60,10 @@
         {% if messages %}
             {% include "includes/_messages.html" %}
         {% endif %}
+        <!-- Aviso de factura por vencer (informativo, no bloquea) -->
+        {% if user.is_authenticated %}
+            {% include "includes/_billing_notice_modal.html" %}
+        {% endif %}
         <!-- Contenido dinámico -->
         <main class="py-4 flex-grow-1 bg-body-tertiary">
             <div class="container">

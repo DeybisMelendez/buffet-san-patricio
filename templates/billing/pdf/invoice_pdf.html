@@ -1,0 +1,202 @@
+{% load billing_tags %}
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <title>Factura {{ invoice.display_number }}</title>
+        <style>
+        @page {
+            size: A4;
+            margin: 14mm 12mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Liberation Sans", "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+            font-size: 10pt;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        .row { display: flex; justify-content: space-between; }
+        .left { text-align: left; }
+        .right { text-align: right; }
+
+        /* ---------- Cabecera ---------- */
+        .header { margin-bottom: 10mm; }
+        .logo {
+            width: 52mm;
+            max-height: 30mm;
+            object-fit: contain;
+            object-position: left top;
+            margin-bottom: 3mm;
+        }
+        .issuer-name { font-weight: bold; font-size: 10pt; }
+        .label { color: #888; }
+        .bill-label { color: #888; margin-top: 6mm; }
+        .bill-name { font-weight: bold; }
+        .doc-title {
+            font-size: 26pt;
+            font-weight: bold;
+            letter-spacing: 1px;
+            line-height: 1;
+        }
+        .doc-number { font-size: 11pt; color: #444; margin-top: 2mm; }
+
+        /* ---------- Condiciones ---------- */
+        .terms { width: 82mm; }
+        .terms .row {
+            padding: 0.6mm 0;
+        }
+        .terms .label { width: 52%; white-space: nowrap; }
+        .terms .value { width: 48%; text-align: right; font-weight: bold; }
+        .balance {
+            margin-top: 2mm;
+            padding: 2mm 3mm;
+            background: #f5f5f5;
+            border-radius: 2mm;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        /* ---------- Tabla de artículos ---------- */
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #2b2b2b;
+            color: #fff;
+            font-weight: bold;
+            padding: 2mm 2.5mm;
+            text-align: left;
+            font-size: 9pt;
+        }
+        tbody td {
+            padding: 2.5mm 2.5mm;
+            vertical-align: top;
+            font-size: 9.5pt;
+        }
+        td.col-qty { text-align: center; }
+        td.col-amount { text-align: right; white-space: nowrap; }
+        .desc { font-weight: bold; }
+        .items-table { margin-top: 10mm; }
+        .total-row td {
+            padding: 3mm 2.5mm 6mm;
+            border-top: 1px solid #ddd;
+            font-size: 10pt;
+        }
+        .total-row .total-label { text-align: right; color: #444; }
+        .total-row .total-amount { text-align: right; font-weight: bold; }
+
+        /* ---------- Notas ---------- */
+        .notes { margin-top: 8mm; font-size: 9.5pt; }
+        .notes-title { color: #888; margin-bottom: 1mm; }
+        .notes-body { line-height: 1.45; }
+        .bank-title { margin-bottom: 0.5mm; }
+        .bank { margin-bottom: 3mm; }
+        .bank strong { font-weight: bold; }
+        .stamped {
+            margin-top: 4mm;
+            display: inline-block;
+            border: 2px solid #c0392b;
+            color: #c0392b;
+            padding: 1mm 3mm;
+            font-weight: bold;
+            transform: rotate(-6deg);
+            font-size: 12pt;
+        }
+        </style>
+    </head>
+    <body>
+        <!-- ========== Cabecera ========== -->
+        <div class="header row">
+            <div class="left" style="width: 45%;">
+                {% if logo_data_uri %}<img src="{{ logo_data_uri }}" alt="{{ issuer.name }}" class="logo">{% endif %}
+                <div class="issuer-name">{{ issuer.name }}</div>
+                <div class="bill-label">Cobrar a:</div>
+                <div class="bill-name">{{ issuer.client_contact_name|default:issuer.client_name }}</div>
+                {% if issuer.client_name and issuer.client_contact_name %}<div>{{ issuer.client_name }}</div>{% endif %}
+            </div>
+            <div class="right" style="width: 50%;">
+                <div class="doc-title">FACTURA</div>
+                <div class="doc-number"># {{ invoice.display_number }}</div>
+            </div>
+        </div>
+        <!-- ========== Condiciones de pago ========== -->
+        <div class="row">
+            <div style="width: 22%;"></div>
+            <div class="terms">
+                <div class="row">
+                    <span class="label">Fecha:</span>
+                    <span class="value">{{ invoice.issue_date|date_long }}</span>
+                </div>
+                {% if invoice.period_start and invoice.period_end %}
+                    <div class="row">
+                        <span class="label">Periodo facturado:</span>
+                        <span class="value">{{ invoice.period_start|date_long }} al {{ invoice.period_end|date_long }}</span>
+                    </div>
+                {% endif %}
+                <div class="row">
+                    <span class="label">Fecha de vencimiento:</span>
+                    <span class="value">{{ invoice.due_date|date_long }}</span>
+                </div>
+                <div class="balance">
+                    <span>Saldo Adeudado:</span>
+                    <span>{{ invoice.balance_due|currency:currency_code }}</span>
+                </div>
+            </div>
+        </div>
+        <!-- ========== Artículos ========== -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width: 52%;">Artículo</th>
+                    <th style="width: 12%;">Cantidad</th>
+                    <th style="width: 18%;">Tasa</th>
+                    <th style="width: 18%;">Cantidad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td class="desc">{{ item.description }}</td>
+                        <td class="col-qty">{{ item.quantity|floatformat:2 }}</td>
+                        <td class="col-amount">{{ item.rate|currency:currency_code }}</td>
+                        <td class="col-amount">{{ item.amount|currency:currency_code }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <table>
+            <tbody>
+                <tr class="total-row">
+                    <td style="width: 64%;"></td>
+                    <td class="total-label" style="width: 18%;">Total:</td>
+                    <td class="total-amount" style="width: 18%;">{{ invoice.total|currency:currency_code }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <!-- ========== Notas ========== -->
+        <div class="notes">
+            <div class="notes-title">Notas:</div>
+            <div class="notes-body">
+                {% if invoice.notes %}<div class="bank">{{ invoice.notes|linebreaksbr }}</div>{% endif %}
+                {% if bank_accounts %}
+                    <div class="bank-title">Depositar en:</div>
+                    {% for account in bank_accounts %}
+                        <div class="bank">
+                            {{ account.bank_name }}
+                            <br>
+                            {{ account.account_holder }}
+                            <br>
+                            {{ account.account_number }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        {% if invoice.status == "ANULADA" %}
+            <div class="stamped">ANULADA</div>
+        {% elif invoice.status == "PAGADA" %}
+            <div class="stamped" style="border-color: #1e8449; color: #1e8449;">PAGADA</div>
+        {% endif %}
+    </body>
+</html>

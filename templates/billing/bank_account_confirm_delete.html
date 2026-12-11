@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block title %}Eliminar Cuenta Bancaria{% endblock %}
+{% block body %}
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0">
+                            <span class="material-icons">warning</span> Confirmar eliminación
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p>¿Está seguro que desea eliminar la cuenta bancaria?</p>
+                        <div class="alert alert-danger mb-0">
+                            <strong>{{ account.bank_name }}</strong>
+                            <br>
+                            {{ account.account_holder }}
+                            <br>
+                            <span class="font-monospace">{{ account.account_number }}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2">
+                        <a href="{% url 'server_issuer_settings' %}" class="btn btn-secondary">Cancelar</a>
+                        <form method="post"
+                              action="{% url 'server_bank_account_delete' account.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <span class="material-icons">delete</span> Eliminar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

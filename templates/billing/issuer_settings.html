@@ -1,0 +1,228 @@
+{% extends "layout.html" %}
+{% load static %}
+{% block title %}Emisor, Cliente y Cobro Mensual{% endblock %}
+{% block body %}
+    <div class="container-fluid py-3">
+        <div class="row mb-3">
+            <div class="col">
+                <h4 class="mb-0">
+                    <span class="material-icons">account_balance</span> Emisor, Cliente y Cobro Mensual
+                </h4>
+                <small class="text-body-secondary">
+                    Datos del emisor de las facturas de servicio, el único cliente al que se
+                    factura y las cuentas donde recibir los pagos.
+                </small>
+            </div>
+            <div class="col-auto">
+                <a href="{% url 'server_dashboard' %}" class="btn btn-secondary">
+                    <span class="material-icons">arrow_back</span> Volver
+                </a>
+            </div>
+        </div>
+        <div class="row g-3">
+            <!-- Datos del emisor -->
+            <div class="col-12 col-lg-7">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Datos del Emisor</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                            <div class="row g-3">
+                                <div class="col-12 col-md-8">
+                                    <label for="{{ form.name.id_for_label }}" class="form-label">Nombre *</label>
+                                    {{ form.name }}
+                                    {% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.ruc.id_for_label }}" class="form-label">RUC / Identificación</label>
+                                    {{ form.ruc }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ form.address.id_for_label }}" class="form-label">Dirección</label>
+                                    {{ form.address }}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.phone.id_for_label }}" class="form-label">Teléfono</label>
+                                    {{ form.phone }}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.email.id_for_label }}" class="form-label">Correo Electrónico</label>
+                                    {{ form.email }}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.slogan.id_for_label }}" class="form-label">Eslogan</label>
+                                    {{ form.slogan }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-header border-top">
+                            <h6 class="mb-0">Facturación</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label for="{{ form.currency_code.id_for_label }}" class="form-label">Moneda</label>
+                                    {{ form.currency_code }}
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label for="{{ form.invoice_prefix.id_for_label }}" class="form-label">Prefijo de factura</label>
+                                    {{ form.invoice_prefix }}
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label for="{{ form.payment_days.id_for_label }}" class="form-label">Días del periodo</label>
+                                    {{ form.payment_days }}
+                                    <div class="form-text">Duración del servicio contratado. La factura vence al finalizar el periodo.</div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label for="{{ form.notice_days.id_for_label }}" class="form-label">Días de aviso</label>
+                                    {{ form.notice_days }}
+                                    <div class="form-text">Días antes del vencimiento en que se comienza a recordar el pago.</div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ form.default_notes.id_for_label }}" class="form-label">Notas por defecto</label>
+                                    {{ form.default_notes }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-header border-top">
+                            <h6 class="mb-0">
+                                <span class="material-icons">person</span> Cliente
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-8">
+                                    <label for="{{ form.client_name.id_for_label }}" class="form-label">Empresa *</label>
+                                    {{ form.client_name }}
+                                    {% for error in form.client_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.client_contact_name.id_for_label }}" class="form-label">Persona de Contacto</label>
+                                    {{ form.client_contact_name }}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.client_ruc.id_for_label }}" class="form-label">RUC / Identificación</label>
+                                    {{ form.client_ruc }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ form.client_address.id_for_label }}" class="form-label">Dirección</label>
+                                    {{ form.client_address }}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.client_phone.id_for_label }}" class="form-label">Teléfono</label>
+                                    {{ form.client_phone }}
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.client_email.id_for_label }}" class="form-label">Correo Electrónico</label>
+                                    {{ form.client_email }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-header border-top">
+                            <h6 class="mb-0">
+                                <span class="material-icons">payments</span> Cobro Mensual
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-8">
+                                    <label for="{{ form.system_name.id_for_label }}" class="form-label">Sistema Facturado</label>
+                                    {{ form.system_name }}
+                                    <div class="form-text">Ejemplo: Buffet San Patricio</div>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="{{ form.monthly_amount.id_for_label }}" class="form-label">Monto Mensual</label>
+                                    {{ form.monthly_amount }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ form.service_description.id_for_label }}" class="form-label">Descripción del Servicio</label>
+                                    {{ form.service_description }}
+                                    <div class="form-text">Se usa como base de la línea de la factura. Ejemplo: Mantenimiento Sistema</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-header border-top">
+                            <h6 class="mb-0">Logotipo</h6>
+                        </div>
+                        <div class="card-body">
+                            {% if issuer.logo %}
+                                <div class="text-center mb-3">
+                                    <img src="{{ issuer.logo.url }}"
+                                         alt="{{ issuer.name }}"
+                                         class="img-fluid rounded"
+                                         style="max-height: 120px">
+                                </div>
+                            {% endif %}
+                            {{ form.logo }}
+                        </div>
+                        <div class="card-footer text-end">
+                            <button type="submit" class="btn btn-primary">
+                                <span class="material-icons">save</span> Guardar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <!-- Cuentas bancarias -->
+            <div class="col-12 col-lg-5">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Cuentas Bancarias</h5>
+                        <a href="{% url 'server_bank_account_create' %}"
+                           class="btn btn-sm btn-primary">
+                            <span class="material-icons">add</span> Agregar
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Banco</th>
+                                    <th>Titular</th>
+                                    <th>Cuenta</th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for account in accounts %}
+                                    <tr class="{% if not account.is_active %}opacity-50{% endif %}">
+                                        <td>
+                                            {{ account.bank_name }}
+                                            {% if not account.is_active %}<span class="badge bg-secondary">Inactiva</span>{% endif %}
+                                        </td>
+                                        <td>{{ account.account_holder }}</td>
+                                        <td class="font-monospace">{{ account.account_number }}</td>
+                                        <td class="text-center">
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <a href="{% url 'server_bank_account_edit' account.id %}"
+                                                   class="btn btn-secondary"
+                                                   title="Editar">
+                                                    <span class="material-icons" style="font-size: 1rem;">edit</span>
+                                                </a>
+                                                <a href="{% url 'server_bank_account_delete' account.id %}"
+                                                   class="btn btn-danger"
+                                                   title="Eliminar">
+                                                    <span class="material-icons" style="font-size: 1rem;">delete</span>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">No hay cuentas bancarias registradas.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer text-body-secondary small">
+                        Las cuentas activas se imprimen en las notas de cada factura PDF.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "layout.html" %}
+{% load static %}
+{% load billing_tags %}
+{% block title %}Generar Factura Mensual{% endblock %}
+{% block body %}
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-10 col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <span class="material-icons">autorenew</span> Generar Factura Mensual
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-3">
+                            Se generará una factura que cubre un periodo de
+                            <strong>30 días</strong> (inclusives), a partir del último periodo
+                            facturado.
+                        </p>
+                        <div class="alert alert-info">
+                            <div class="row">
+                                <span class="col-6">Periodo a facturar</span>
+                                <span class="col-6 text-end fw-semibold">del {{ period_start|date_long }} al {{ period_end|date_long }}</span>
+                            </div>
+                            <div class="row">
+                                <span class="col-6">Cliente</span>
+                                <span class="col-6 text-end fw-semibold">{{ issuer.client_name|default:"Sin configurar" }}</span>
+                            </div>
+                            <div class="row">
+                                <span class="col-6">Vence el</span>
+                                <span class="col-6 text-end fw-semibold">{{ period_end|date_long }}</span>
+                            </div>
+                            <div class="row">
+                                <span class="col-6">Aviso desde</span>
+                                <span class="col-6 text-end fw-semibold">{{ period_end|notice_start:issuer.notice_days }}</span>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Concepto</th>
+                                        <th>Sistema</th>
+                                        <th class="text-end">Monto Mensual</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <strong>{{ issuer.service_description|default:"Mantenimiento" }}</strong>
+                                            <div class="small text-body-secondary">Periodo del {{ period_start|date_long }} al {{ period_end|date_long }}</div>
+                                        </td>
+                                        <td>{{ issuer.system_name|default:"—" }}</td>
+                                        <td class="text-end">{{ issuer.monthly_amount|currency:issuer.currency_code }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="small text-body-secondary">Si ya existe una factura para el mismo periodo, no se generará otra.</p>
+                        {% if existing_invoice %}
+                            <div class="alert alert-warning">
+                                <span class="material-icons">warning</span>
+                                Ya existe la factura
+                                <strong>#{{ existing_invoice.display_number }}</strong>
+                                para este periodo. No se generará otra.
+                            </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'server_invoice_list' %}" class="btn btn-secondary">Cancelar</a>
+                            {% if not existing_invoice %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success">
+                                        <span class="material-icons">autorenew</span> Generar Factura
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

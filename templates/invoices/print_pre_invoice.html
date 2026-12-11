@@ -67,11 +67,18 @@
         {% include "includes/_print_toolbar.html" with print_toolbar_back_url=back_url print_toolbar_back_label="Volver a Facturar" %}
         <div class="print-ticket">
             <div class="text-center mb-2">
-                <img src="{% static 'logo.png' %}"
-                     alt="{{ company.name|default:'Restaurante' }}"
-                     width="170"
-                     height="138"
-                     class="logo">
+                {% if company and company.logo %}
+                    <img src="{{ company.logo.url }}"
+                         alt="{{ company.name|default:'Restaurante' }}"
+                         width="170"
+                         class="logo">
+                {% else %}
+                    <img src="{% static 'logo.png' %}"
+                         alt="{{ company.name|default:'Restaurante' }}"
+                         width="170"
+                         height="138"
+                         class="logo">
+                {% endif %}
                 {% if company %}
                     {% if company.name %}
                         <strong>{{ company.name }}</strong>

@@ -59,6 +59,13 @@ buffet-san-patricio/
 ├── users/                # App de usuarios
 │   ├── permissions.py    # 5 grupos con permisos predefinidos
 │   └── utils.py          # Helpers de verificación de roles
+├── billing/              # Panel de administración del servidor
+│   ├── models.py         # Perfiles, emisor, clientes y facturas de servicio
+│   ├── views.py          # Vistas del panel (solo superusuarios)
+│   ├── urls.py           # URLs del panel
+│   ├── forms.py          # Formularios
+│   ├── pdf.py            # Generación del PDF con WeasyPrint
+│   └── templatetags/     # Filtros de formato (moneda, fechas)
 ├── templates/            # Templates HTML (BAP)
 │   ├── layout.html       # Template base
 │   ├── pos/              # Mesas y comandas
@@ -66,6 +73,9 @@ buffet-san-patricio/
 │   ├── inventory/        # Inventario
 │   ├── invoices/          # Facturación
 │   ├── cash/             # Arqueo de caja
+│   ├── billing/          # Panel del administrador del servidor
+│   │   ├── pdf/          # Template HTML que se convierte en PDF
+│   │   └── ...           # Vistas del panel
 │   └── reports/          # Reportes
 ├── static/
 │   ├── css/              # CSS (dark-mode.css)
@@ -135,6 +145,20 @@ buffet-san-patricio/
 - Ingredientes con stock bajo
 - Órdenes pendientes por mesa
 
+### 8. Panel de Administración del Servidor
+- **Acceso**: solo superusuarios (`user.is_superuser`)
+- Configuración de la información del negocio (nombre, logo, RUC, dirección, teléfono, eslogan)
+- Configuración del emisor de facturas de servicio (datos, moneda, numeración, duración del periodo y días de aviso)
+- Configuración del **cliente único** al que se factura (empresa, contacto, RUC, dirección, teléfono, correo)
+- Configuración del **cobro mensual** (sistema facturado, descripción del servicio, monto mensual)
+- Cuentas bancarias del emisor (se imprimen en las notas del PDF)
+- Facturas de servicio: listado, marcar como pagada, anular, eliminar
+- Generación automática de la factura mensual (periodo de `payment_days` días inclusive)
+- Descarga del PDF de la factura (WeasyPrint)
+- **Aviso de pago**: pop up recordatorio a todos los usuarios autenticados cuando hay
+  una factura por vencer o vencida. Se activa `notice_days` días antes del vencimiento
+  (fin del periodo contratado). Es informativo: nunca bloquea el uso del sistema.
+
 ---
 
 ## Modelos de Datos
@@ -159,6 +183,11 @@ buffet-san-patricio/
 | `Company` | Datos de la empresa |
 | `FoodRecipe` | Recetas de conversión (soft delete) |
 | `FoodRecipeItem` | Ingredientes de receta de conversión |
+| `BusinessProfile` | Identidad del negocio que opera el sistema (singleton) |
+| `IssuerProfile` | Datos del emisor, del cliente único y del cobro mensual (singleton) |
+| `BankAccount` | Cuentas bancarias del emisor |
+| `BillingInvoice` | Facturas de servicio |
+| `BillingInvoiceItem` | Líneas de detalle de la factura de servicio |
 
 ### Soft Delete
 
@@ -260,6 +289,29 @@ Todas las URLs tienen aliases en inglés y español. **Usar aliases en inglés e
 | `/empresa/configuracion/` | `company_settings` | - | Config empresa |
 | `/demo/gridjs/` | `gridjs_demo` | - | Demo GridJS |
 
+### Panel de Administración del Servidor (solo superusuarios)
+
+| URL | Alias inglés | Alias español | Descripción |
+|-----|--------------|---------------|-------------|
+| `/server/` | `server_dashboard` | `/panel-servidor/` | Panel principal |
+| `/server/business/` | `server_business_settings` | `/server/negocio/` | Información del negocio (POS) |
+| `/server/issuer/` | `server_issuer_settings` | `/server/emisor/` | Emisor, cliente único y cobro mensual |
+| `/server/issuer/banks/new/` | `server_bank_account_create` | - | Nueva cuenta bancaria |
+| `/server/issuer/banks/<id>/edit/` | `server_bank_account_edit` | - | Editar cuenta bancaria |
+| `/server/issuer/banks/<id>/delete/` | `server_bank_account_delete` | - | Eliminar cuenta bancaria |
+| `/server/invoices/` | `server_invoice_list` | - | Facturas de servicio |
+| `/server/invoices/generate/` | `server_invoice_generate` | - | Generar factura mensual |
+| `/server/invoices/<numero>/` | `server_invoice_detail` | - | Detalle de factura |
+| `/server/invoices/<numero>/pdf/` | `server_invoice_pdf` | - | Descargar PDF |
+| `/server/invoices/<numero>/preview/` | `server_invoice_preview` | - | Vista imprimible |
+| `/server/invoices/<numero>/pay/` | `server_invoice_pay` | - | Marcar como pagada |
+| `/server/invoices/<numero>/void/` | `server_invoice_void` | - | Anular factura |
+| `/server/invoices/<numero>/delete/` | `server_invoice_delete` | - | Eliminar factura |
+
+> Las URLs de facturación usan el **número de factura** (el mismo que se muestra en
+> pantalla), no el PK interno. Si la factura no existe, la vista redirige al
+> listado con un mensaje en vez de mostrar un 404 técnico.
+
 ---
 
 ## API Endpoints JSON
@@ -279,6 +331,7 @@ Todas las URLs tienen aliases en inglés y español. **Usar aliases en inglés e
 | `/api/orders-report/` | `api_orders_report` | Reporte de órdenes |
 | `/api/sales-today/` | `api_sales_today` | Ventas del día |
 | `/api/cash/status/` | `api_cash_register_status` | Estado de caja |
+| `/api/server/invoices/` | `api_server_invoices` | Facturas de servicio |
 
 ### Formato de Respuesta
 
@@ -518,6 +571,7 @@ class OrderItem(models.Model):
 
 ## Recursos
 
+- [docs/ADMIN_ACCESS.md](docs/ADMIN_ACCESS.md) - **Acceso del superusuario `admin` (no eliminar)**
 - [docs/SYSTEM.md](docs/SYSTEM.md) - Documentación técnica completa
 - [docs/GRIDJS.md](docs/GRIDJS.md) - Guía de GridJS para tablas
 - [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) - Guía de estilos Bootstrap
@@ -542,6 +596,8 @@ class OrderItem(models.Model):
 9. **Usar GridJS** para tablas con búsqueda/paginación
 10. **Credenciales en `.secret`** – no hardcodear
 11. **Consultar docs/SYSTEM.md** para entender el sistema completo
+12. **NO eliminar el usuario `admin`** (superusuario, contraseña `1234`) – es el
+    único acceso al panel del servidor. Ver [docs/ADMIN_ACCESS.md](docs/ADMIN_ACCESS.md)
 
 ---
 
