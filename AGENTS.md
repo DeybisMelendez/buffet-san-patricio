@@ -289,6 +289,18 @@ Todas las URLs tienen aliases en inglés y español. **Usar aliases en inglés e
 | `/empresa/configuracion/` | `company_settings` | - | Config empresa |
 | `/demo/gridjs/` | `gridjs_demo` | - | Demo GridJS |
 
+### Favicon, Iconos PWA y Manifest
+
+| URL | Alias inglés | Alias español | Descripción |
+|-----|--------------|---------------|-------------|
+| `/favicon.ico` | `favicon` | - | Favicon con el logo del negocio |
+| `/icons/icon-<size>.png` | `pwa_icon` | - | Icono PWA con el logo del negocio |
+| `/manifest.json` | `pwa_manifest` | - | Manifest de la PWA (generado dinámicamente) |
+
+> Estos recursos se generan dinámicamente en `orders/icons.py` a partir del
+> logotipo configurado en **Información del Negocio** (`/server/business/`).
+> Si el negocio no tiene logotipo, se usa `static/logo.png` como respaldo.
+
 ### Panel de Administración del Servidor (solo superusuarios)
 
 | URL | Alias inglés | Alias español | Descripción |

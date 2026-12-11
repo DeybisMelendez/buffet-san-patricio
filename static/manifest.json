@@ -1,21 +1,24 @@
 {
-  "name": "Asados Km9",
-  "short_name": "Asados Km9",
-  "description": "Sistema de pos para Asados Km9",
+  "name": "Sistema POS",
+  "short_name": "Sistema POS",
+  "description": "Sistema de punto de venta",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#fdfdfd",
+  "background_color": "#fdfdfd",
   "orientation": "landscape",
   "icons": [
     {
-      "src": "/static/192.png",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "/static/512.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

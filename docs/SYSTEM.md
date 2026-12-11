@@ -446,6 +446,43 @@ Cuando existe una factura `PENDIENTE` por vencer o vencida, se muestra un pop up
   seguir usando el sistema con normalidad. El texto visible al usuario final no
   menciona ninguna medida de bloqueo.
 
+### 11. Favicon, Iconos PWA y Manifest
+
+El favicon del navegador, los iconos de la PWA y el `manifest.json` se generan
+dinámicamente para que reflejen siempre el logotipo configurado en el panel del
+servidor.
+
+**URLs principales:**
+- `/favicon.ico` - Favicon con el logo del negocio
+- `/icons/icon-<size>.png` - Icono PWA con el logo del negocio (192, 512)
+- `/manifest.json` - Manifest de la PWA
+
+**Implementación:** `orders/icons.py` contiene las tres vistas.
+
+- **Fuente del logo**: `BusinessProfile.logo`, configurado en
+  `/server/business/` (Información del Negocio).
+- **Respaldo**: si el negocio no tiene logotipo, se sirve `static/logo.png`
+  (el archivo que trae el proyecto por defecto).
+- **Lectura directa del disco**: las vistas leen el archivo de MEDIA con
+  `FieldFile.open()`, por lo que funcionan tanto en desarrollo como en
+  producción (donde Django no sirve los archivos de MEDIA).
+- **Caché**: las respuestas de imagen incluyen `Cache-Control: public, max-age=3600`.
+- **Manifest**: se arma en `pwa_manifest()` con el nombre del negocio. El
+  `short_name` se recorta a 12 caracteres, que es el límite que imponen los
+  navegadores para el nombre corto de una PWA.
+
+**Uso en las plantillas:**
+```html
+<link rel="manifest" href="{% url 'pwa_manifest' %}" />
+<link rel="icon" href="{% url 'favicon' %}" sizes="any" type="image/png">
+<link rel="apple-touch-icon" href="{% url 'pwa_icon' 180 %}">
+```
+
+**Identidad del negocio:** el `title` por defecto de las páginas y el pie de
+página (`templates/includes/_footer.html`) usan `{{ company.name }}` con
+`"Asados Km9"` como valor de respaldo. La variable `company` la inyecta el
+context processor `orders.context_processors.company_info`.
+
 ---
 
 ## Modelos de Datos

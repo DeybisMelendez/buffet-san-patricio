@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import icons, views
 
 
 def gridjs_demo(request):
@@ -566,6 +566,12 @@ urlpatterns = [
     path(
         "cash/status/", views.api_cash_register_status, name="api_cash_register_status"
     ),
+    # ==========================
+    # 📱 Favicon, iconos PWA y manifest
+    # ==========================
+    path("favicon.ico", icons.favicon, name="favicon"),
+    path("icons/icon-<int:size>.png", icons.pwa_icon, name="pwa_icon"),
+    path("manifest.json", icons.pwa_manifest, name="pwa_manifest"),
     # ==========================
     # Demo Grid.js
     # ==========================

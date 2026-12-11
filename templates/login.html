@@ -11,7 +11,7 @@
                          class="mb-2">
                 {% else %}
                     <img src="{% static 'logo.png' %}"
-                         alt="Asados Km9"
+                         alt="{{ company.name|default:'Asados Km9' }}"
                          width="200"
                          height="162"
                          class="mb-2">
