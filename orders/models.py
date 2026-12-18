@@ -431,7 +431,7 @@ class InvoiceItem(models.Model):
 
 class CashRegister(models.Model):
     user = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True)
-    date = models.DateField(auto_now_add=True)
+    date = models.DateField(default=timezone.localdate, editable=False)
     opening_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     closing_amount = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
@@ -476,6 +476,77 @@ class CashRegister(models.Model):
 
     def __str__(self):
         return f"Arqueo #{self.id} - {self.date} ({self.get_status_display()})"
+
+
+# ==========================
+# 📊 REPORTE DIARIO DE VENTAS
+# ==========================
+
+
+class DailyReport(models.Model):
+    """Cabecera del reporte diario de ventas (uno por fecha)."""
+
+    date = models.DateField(unique=True, verbose_name="Fecha")
+    cash_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Efectivo",
+    )
+    card_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Tarjeta",
+    )
+    created_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="daily_reports",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Reporte Diario"
+        verbose_name_plural = "Reportes Diarios"
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"Reporte del {self.date}"
+
+
+class DailyReportEntry(models.Model):
+    """Fila de gastos, créditos/PedidoYa o pagos de un reporte diario."""
+
+    ENTRY_TYPES = [
+        ("EXPENSE", "Gasto"),
+        ("CREDIT", "Crédito / PedidoYa"),
+        ("PAYMENT", "Pago"),
+    ]
+
+    report = models.ForeignKey(
+        DailyReport, on_delete=models.CASCADE, related_name="entries"
+    )
+    entry_type = models.CharField(
+        max_length=10, choices=ENTRY_TYPES, verbose_name="Tipo"
+    )
+    concept = models.CharField(max_length=255, verbose_name="Detalle")
+    amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0, verbose_name="Monto"
+    )
+
+    class Meta:
+        verbose_name = "Detalle del Reporte Diario"
+        verbose_name_plural = "Detalles del Reporte Diario"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.get_entry_type_display()}: {self.concept} - C${self.amount}"
 
 
 # ==========================

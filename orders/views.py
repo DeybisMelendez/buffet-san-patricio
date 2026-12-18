@@ -1,5 +1,5 @@
 import csv
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -37,6 +37,8 @@ from users.utils import (
 from .forms import ProductIngredientForm, TableForm
 from .models import (
     CashRegister,
+    DailyReport,
+    DailyReportEntry,
     DispatchArea,
     FoodRecipe,
     FoodRecipeItem,
@@ -62,15 +64,21 @@ from .models import (
 # ==========================
 
 
+def get_local_day_range(target_date):
+    """Devuelve el inicio y fin del día en la zona horaria local."""
+    start = timezone.make_aware(datetime.combine(target_date, time.min))
+    end = timezone.make_aware(datetime.combine(target_date, time.max))
+    return start, end
+
+
 def parse_date_range(request):
     """Obtiene el rango de fechas desde GET o usa el día actual."""
     date_format = "%Y-%m-%dT%H:%M"
     start_str = request.GET.get("start")
     end_str = request.GET.get("end")
 
-    today = timezone.localtime().date()
-    start = timezone.make_aware(datetime.combine(today, time.min))
-    end = timezone.make_aware(datetime.combine(today, time.max))
+    today = timezone.localdate()
+    start, end = get_local_day_range(today)
 
     if start_str and end_str:
         try:
@@ -272,10 +280,11 @@ def print_order(request, order_id):
 def order_history(request):
     """Muestra comandas de un día específico."""
     days_ago = int(request.GET.get("days_ago", 0))
-    target_date = datetime.now() - timedelta(days=days_ago)
+    target_date = timezone.localdate() - timedelta(days=days_ago)
+    start, end = get_local_day_range(target_date)
 
     orders = (
-        Order.objects.filter(created_at__date=target_date)
+        Order.objects.filter(created_at__range=(start, end))
         .select_related("table", "user")
         .order_by("-created_at")
     )
@@ -293,15 +302,11 @@ def order_history(request):
     )
 
 
-@login_required
-@user_passes_test(user_can_view_sales_report)
-def daily_report(request):
-    """Reporte diario de ventas."""
-    days_ago = int(request.GET.get("days_ago", 0))
-    target_date = timezone.now().date() - timedelta(days=days_ago)
-
+def get_daily_report_data(target_date):
+    """Recopila ventas, filas manuales y resumen del reporte diario."""
+    start, end = get_local_day_range(target_date)
     orders = Order.objects.filter(
-        created_at__date=target_date, is_paid=True
+        created_at__range=(start, end), is_paid=True
     ).prefetch_related("orderitem_set__product")
     summary, total_sales = {}, Decimal("0")
 
@@ -311,24 +316,233 @@ def daily_report(request):
             subtotal = item.quantity * price
             total_sales += subtotal
 
-            summary.setdefault(name, {"qty": 0, "price": price, "subtotal": 0})
+            summary.setdefault(
+                name, {"qty": 0, "price": price, "subtotal": Decimal("0")}
+            )
             summary[name]["qty"] += item.quantity
             summary[name]["subtotal"] += subtotal
 
-    messages.info(request, f" Ventas del {target_date}: {total_sales:.2f} total.")
-    return render(
-        request,
-        "orders/daily_report.html",
+    report = (
+        DailyReport.objects.filter(date=target_date).prefetch_related("entries").first()
+    )
+    entries = list(report.entries.all()) if report else []
+    expenses = [e for e in entries if e.entry_type == "EXPENSE"]
+    credits = [e for e in entries if e.entry_type == "CREDIT"]
+    payments = [e for e in entries if e.entry_type == "PAYMENT"]
+
+    def total_for(rows):
+        return sum((row.amount for row in rows), Decimal("0"))
+
+    expenses_total = total_for(expenses)
+    credits_total = total_for(credits)
+    payments_total = total_for(payments)
+
+    # Efectivo y tarjeta: valor manual guardado o automático de las facturas del día.
+    invoices = Invoice.objects.filter(
+        Q(payment_date__range=(start, end))
+        | Q(payment_date__isnull=True, created_at__range=(start, end))
+    ).exclude(payment_type="PENDIENTE")
+    auto_cash_total = sum(
+        (inv.total for inv in invoices if inv.payment_type == "EFECTIVO"),
+        Decimal("0"),
+    )
+    auto_card_total = sum(
+        (inv.total for inv in invoices if inv.payment_type != "EFECTIVO"),
+        Decimal("0"),
+    )
+    cash_total = (
+        report.cash_amount
+        if report and report.cash_amount is not None
+        else auto_cash_total
+    )
+    card_total = (
+        report.card_amount
+        if report and report.card_amount is not None
+        else auto_card_total
+    )
+
+    deliver_total = total_sales - expenses_total - credits_total - payments_total
+    received_total = cash_total + card_total
+    difference = received_total - deliver_total
+
+    return {
+        "product_summary": summary,
+        "total_sales": total_sales,
+        "report": report,
+        "expenses": expenses,
+        "credits": credits,
+        "payments": payments,
+        "expenses_total": expenses_total,
+        "credits_total": credits_total,
+        "payments_total": payments_total,
+        "deliver_total": deliver_total,
+        "cash_total": cash_total,
+        "card_total": card_total,
+        "received_total": received_total,
+        "difference": difference,
+    }
+
+
+def get_daily_report_context(request, target_date):
+    """Contexto común para la pantalla y la impresión del reporte diario."""
+    data = get_daily_report_data(target_date)
+    concepts = {}
+    for entry_type in ("EXPENSE", "CREDIT", "PAYMENT"):
+        concepts[entry_type] = list(
+            DailyReportEntry.objects.filter(entry_type=entry_type)
+            .exclude(concept="")
+            .values_list("concept", flat=True)
+            .distinct()
+            .order_by("concept")
+        )
+    return {
+        **data,
+        "target_date": target_date,
+        "employee_name": request.user.get_full_name() or request.user.username,
+        "expense_concepts": concepts["EXPENSE"],
+        "credit_concepts": concepts["CREDIT"],
+        "payment_concepts": concepts["PAYMENT"],
+        "blank_rows": range(max(0, 14 - len(data["product_summary"]))),
+        "comment_rows": range(15),
+        "expense_blank_rows": range(max(0, 7 - len(data["expenses"]))),
+        "credit_blank_rows": range(max(0, 7 - len(data["credits"]))),
+        "payment_blank_rows": range(max(0, 6 - len(data["payments"]))),
+    }
+
+
+def parse_daily_report_entries(post):
+    """Valida las filas enviadas para gastos, créditos y pagos."""
+    groups = [
+        ("EXPENSE", "expense"),
+        ("CREDIT", "credit"),
+        ("PAYMENT", "payment"),
+    ]
+    parsed = []
+    for entry_type, prefix in groups:
+        concepts = post.getlist(f"{prefix}_concept")
+        amounts = post.getlist(f"{prefix}_amount")
+        for concept, amount_str in zip(concepts, amounts):
+            concept = concept.strip()
+            amount_str = amount_str.strip()
+            if not concept and not amount_str:
+                continue
+            if not concept:
+                raise ValueError("Falta el detalle en una fila.")
+            try:
+                amount = Decimal(amount_str or "0")
+            except (InvalidOperation, TypeError, ValueError):
+                raise ValueError(f"Monto inválido en '{concept}'.")
+            if amount < 0:
+                raise ValueError(f"El monto de '{concept}' no puede ser negativo.")
+            parsed.append((entry_type, concept, amount))
+    return parsed
+
+
+def parse_daily_report_amounts(post):
+    """Valida los montos manuales de efectivo y tarjeta del resumen."""
+    parsed = {}
+    for field in ("cash_amount", "card_amount"):
+        raw = post.get(field, "").strip()
+        if not raw:
+            parsed[field] = None
+            continue
+        try:
+            amount = Decimal(raw)
+        except (InvalidOperation, TypeError, ValueError):
+            raise ValueError("Monto inválido en el resumen del día.")
+        if amount < 0:
+            raise ValueError("El monto del resumen no puede ser negativo.")
+        parsed[field] = amount
+    return parsed
+
+
+@login_required
+@user_passes_test(user_can_view_sales_report)
+def daily_report(request):
+    """Reporte diario de ventas con gastos, créditos y pagos."""
+    days_ago = int(request.GET.get("days_ago", 0))
+    target_date = timezone.localdate() - timedelta(days=days_ago)
+
+    if request.method == "POST":
+        try:
+            entries = parse_daily_report_entries(request.POST)
+            amounts = parse_daily_report_amounts(request.POST)
+        except ValueError as exc:
+            messages.error(request, f" {exc}")
+            return redirect(f"{reverse('daily_report')}?days_ago={days_ago}")
+
+        has_amounts = any(value is not None for value in amounts.values())
+        with transaction.atomic():
+            report = DailyReport.objects.filter(date=target_date).first()
+            if entries or report or has_amounts:
+                if not report:
+                    report = DailyReport.objects.create(
+                        date=target_date, created_by=request.user
+                    )
+                report.cash_amount = amounts["cash_amount"]
+                report.card_amount = amounts["card_amount"]
+                report.save(update_fields=["cash_amount", "card_amount", "updated_at"])
+                report.entries.all().delete()
+                DailyReportEntry.objects.bulk_create(
+                    [
+                        DailyReportEntry(
+                            report=report,
+                            entry_type=entry_type,
+                            concept=concept,
+                            amount=amount,
+                        )
+                        for entry_type, concept, amount in entries
+                    ]
+                )
+
+        messages.success(request, " Reporte del día guardado.")
+        return redirect(f"{reverse('daily_report')}?days_ago={days_ago}")
+
+    context = get_daily_report_context(request, target_date)
+    context.update(
         {
-            "orders": orders,
-            "product_summary": summary,
-            "target_date": target_date,
             "days_ago": days_ago,
             "prev_days_ago": days_ago + 1,
             "next_days_ago": max(days_ago - 1, 0),
-            "total_sales": total_sales,
-        },
+        }
     )
+    messages.info(
+        request,
+        f" Ventas del {target_date}: {context['total_sales']:.2f} total.",
+    )
+    return render(request, "orders/daily_report.html", context)
+
+
+@login_required
+@user_passes_test(user_can_view_sales_report)
+def print_daily_report(request):
+    """Vista imprimible del reporte diario (carta o rollo de 58mm)."""
+    days_ago = int(request.GET.get("days_ago", 0))
+    target_date = timezone.localdate() - timedelta(days=days_ago)
+    print_format = request.GET.get("format", "carta")
+    if print_format not in ("carta", "58mm"):
+        print_format = "carta"
+
+    context = get_daily_report_context(request, target_date)
+    context["back_url"] = f"{reverse('daily_report')}?days_ago={days_ago}"
+    context["print_format"] = print_format
+
+    if print_format == "58mm":
+        context["print_toolbar_alt_url"] = (
+            f"{reverse('daily_report_print')}?days_ago={days_ago}&format=carta"
+        )
+        context["print_toolbar_alt_label"] = "Imprimir Carta"
+        context["print_toolbar_alt_icon"] = "description"
+        template_name = "orders/print_daily_report_ticket.html"
+    else:
+        context["print_toolbar_alt_url"] = (
+            f"{reverse('daily_report_print')}?days_ago={days_ago}&format=58mm"
+        )
+        context["print_toolbar_alt_label"] = "Imprimir Móvil 58mm"
+        context["print_toolbar_alt_icon"] = "receipt_long"
+        template_name = "orders/print_daily_report.html"
+
+    return render(request, template_name, context)
 
 
 # ==========================
@@ -535,9 +749,8 @@ def food_converter(request):
 @user_passes_test(user_can_use_food_converter)
 def conversion_history(request):
     """Historial de conversiones de ingredientes (manuales y por receta)."""
-    today = timezone.localtime(timezone.now()).date()
-    start = timezone.make_aware(datetime.combine(today, time.min))
-    end = timezone.make_aware(datetime.combine(today, time.max))
+    today = timezone.localdate()
+    start, end = get_local_day_range(today)
 
     start_str = request.GET.get("start")
     end_str = request.GET.get("end")
@@ -548,8 +761,7 @@ def conversion_history(request):
             start = timezone.make_aware(datetime.strptime(start_str, date_format))
             end = timezone.make_aware(datetime.strptime(end_str, date_format))
         except ValueError:
-            start = timezone.make_aware(datetime.combine(today, time.min))
-            end = timezone.make_aware(datetime.combine(today, time.max))
+            start, end = get_local_day_range(today)
 
     search = request.GET.get("search", "").strip()
 
@@ -1018,7 +1230,7 @@ def report_inventory(request):
 def print_inventory_report(request):
     ingredients = Ingredient.objects.all().order_by("name")
     total = ingredients.count()
-    today = timezone.now()
+    today = timezone.localtime()
     return render(
         request,
         "reports/print_inventory_report.html",
@@ -1034,7 +1246,7 @@ def export_inventory_csv(request):
 
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = (
-        f'attachment; filename="inventario_{datetime.now():%Y%m%d_%H%M}.csv"'
+        f'attachment; filename="inventario_{timezone.localtime():%Y%m%d_%H%M}.csv"'
     )
 
     writer = csv.writer(response)
@@ -1099,7 +1311,7 @@ def export_orders_csv(request):
 
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = (
-        f'attachment; filename="comandas_{datetime.now():%Y%m%d_%H%M}.csv"'
+        f'attachment; filename="comandas_{timezone.localtime():%Y%m%d_%H%M}.csv"'
     )
 
     writer = csv.writer(response)
@@ -1180,7 +1392,7 @@ def export_movements_csv(request):
 
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = (
-        f'attachment; filename="movimientos_{datetime.now():%Y%m%d_%H%M}.csv"'
+        f'attachment; filename="movimientos_{timezone.localtime():%Y%m%d_%H%M}.csv"'
     )
 
     writer = csv.writer(response)
@@ -1277,7 +1489,7 @@ def export_sales_by_product_csv(request):
 
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = (
-        f'attachment; filename="ventas_por_producto_{datetime.now():%Y%m%d_%H%M}.csv"'
+        f'attachment; filename="ventas_por_producto_{timezone.localtime():%Y%m%d_%H%M}.csv"'
     )
 
     writer = csv.writer(response)
@@ -2502,9 +2714,8 @@ def dashboard(request):
     )
 
     # Obtener fecha actual
-    today = timezone.now().date()
-    start_of_day = timezone.make_aware(datetime.combine(today, time.min))
-    end_of_day = timezone.make_aware(datetime.combine(today, time.max))
+    today = timezone.localdate()
+    start_of_day, end_of_day = get_local_day_range(today)
 
     # Datos disponibles para todos los grupos
     context = {
@@ -3487,9 +3698,9 @@ def purchase_create(request):
             try:
                 order_date = datetime.strptime(order_date_str, "%Y-%m-%d").date()
             except ValueError:
-                order_date = date.today()
+                order_date = timezone.localdate()
         else:
-            order_date = date.today()
+            order_date = timezone.localdate()
 
         # Valida los items del formulario y reporta todos los errores juntos
         valid_items = []

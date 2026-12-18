@@ -31,11 +31,21 @@ urlpatterns = [
     # ==========================
     path("orders/history/", views.order_history, name="order_history"),
     path("orders/daily/", views.daily_report, name="daily_report"),
+    path(
+        "orders/daily/print/",
+        views.print_daily_report,
+        name="daily_report_print",
+    ),
     path("orders/", views.report_orders, name="report_orders"),
     path("orders/csv/", views.export_orders_csv, name="export_orders_csv"),
     # Alias español
     path("historial/", views.order_history, name="order_history_alt"),
     path("reporte/", views.daily_report, name="daily_report_alt"),
+    path(
+        "reporte/imprimir/",
+        views.print_daily_report,
+        name="daily_report_print_alt",
+    ),
     path("reportes/comandas/", views.report_orders, name="report_orders_alt"),
     path(
         "reportes/comandas/csv/", views.export_orders_csv, name="export_orders_csv_alt"
