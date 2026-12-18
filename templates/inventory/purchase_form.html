@@ -488,7 +488,10 @@
     var MAX_INTEGER_DIGITS = 6;
     var MAX_DECIMALS = 2;
 
-    var today = new Date().toISOString().split('T')[0];
+    var now = new Date();
+    var today = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0');
     document.getElementById('order_date').value = today;
 
     function getIngredient(id) {

@@ -2,6 +2,8 @@ from django.contrib import admin
 
 from .models import (
     CashRegister,
+    DailyReport,
+    DailyReportEntry,
     DispatchArea,
     FoodRecipe,
     FoodRecipeItem,
@@ -21,6 +23,17 @@ from .models import (
     Table,
     Warehouse,
 )
+
+
+class DailyReportEntryInline(admin.TabularInline):
+    model = DailyReportEntry
+    extra = 1
+
+
+@admin.register(DailyReport)
+class DailyReportAdmin(admin.ModelAdmin):
+    list_display = ("date", "created_by", "created_at")
+    inlines = [DailyReportEntryInline]
 
 
 @admin.register(Table)

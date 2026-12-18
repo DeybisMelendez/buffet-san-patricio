@@ -1,58 +1,811 @@
 {% extends "layout.html" %}
-{% load humanize %}
+{% load humanize l10n %}
 {% block title %}Reporte Diario{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">Reporte de Ventas</h1>
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <a href="?days_ago={{ prev_days_ago }}" class="text-decoration-none">← Día anterior</a>
-            </div>
-            <div>
-                <strong>{{ target_date|date:"d/m/Y" }}</strong>
-            </div>
-            <div>
-                {% if days_ago > 0 %}
-                    <a href="?days_ago={{ next_days_ago }}" class="text-decoration-none">Día siguiente →</a>
-                {% else %}
-                    <span class="text-body-secondary">Día siguiente →</span>
-                {% endif %}
+    <div class="container-fluid py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h1 class="h4 mb-0 d-flex align-items-center gap-2">
+                <span class="material-icons">today</span>
+                Reporte de Ventas
+            </h1>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'daily_report_print' %}?days_ago={{ days_ago }}&format=carta"
+                   class="btn btn-outline-primary daily-btn">
+                    <span class="material-icons">description</span>
+                    Imprimir Carta
+                </a>
+                <a href="{% url 'daily_report_print' %}?days_ago={{ days_ago }}&format=58mm"
+                   class="btn btn-outline-primary daily-btn">
+                    <span class="material-icons">receipt_long</span>
+                    Imprimir Móvil 58mm
+                </a>
             </div>
         </div>
-        <hr>
-        {% if product_summary %}
-            <h2 class="h4 mb-3">Resumen por Producto</h2>
-            <div class="table-responsive mb-3">
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th>Producto</th>
-                            <th class="text-end">Precio Unitario</th>
-                            <th class="text-end">Cantidad</th>
-                            <th class="text-end">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for name, data in product_summary.items %}
-                            <tr>
-                                <td>{{ name }}</td>
-                                <td class="text-end">C$ {{ data.price|floatformat:2|intcomma }}</td>
-                                <td class="text-end">{{ data.qty|floatformat:2|intcomma }}</td>
-                                <td class="text-end">C$ {{ data.subtotal|floatformat:2|intcomma }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <th colspan="3">Total del día</th>
-                            <th class="text-end">C$ {{ total_sales|floatformat:2|intcomma }}</th>
-                        </tr>
-                    </tfoot>
-                </table>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <a href="?days_ago={{ prev_days_ago }}" class="btn btn-outline-primary btn-lg">
+                <span class="material-icons">chevron_left</span>
+                Día anterior
+            </a>
+            <span class="fs-5 fw-bold">{{ target_date|date:"d/m/Y" }}</span>
+            {% if days_ago > 0 %}
+                <a href="?days_ago={{ next_days_ago }}" class="btn btn-outline-primary btn-lg">
+                    Día siguiente
+                    <span class="material-icons">chevron_right</span>
+                </a>
+            {% else %}
+                <span class="btn btn-outline-secondary btn-lg disabled">
+                    Día siguiente
+                    <span class="material-icons">chevron_right</span>
+                </span>
+            {% endif %}
+        </div>
+
+        <p class="text-body-secondary mb-3">
+            <strong>Sucursal:</strong> {{ company.name|default:"—" }}
+            <span class="mx-2">|</span>
+            <strong>Empleado:</strong> {{ employee_name }}
+        </p>
+
+        <form method="post" id="dailyReportForm" data-daily-report-form>
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-12 col-lg-8">
+                    <div class="card mb-3">
+                        <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                            <h2 class="h5 mb-0">Resumen por Producto</h2>
+                            {% if product_summary %}
+                                <a href="{% url 'export_orders_csv' %}"
+                                   class="btn btn-outline-primary daily-btn">
+                                    <span class="material-icons">download</span>
+                                    CSV
+                                </a>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            {% if product_summary %}
+                                <div class="table-responsive">
+                                    <table class="table table-striped align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Producto</th>
+                                                <th class="text-end">Precio Unitario</th>
+                                                <th class="text-end">Cantidad</th>
+                                                <th class="text-end">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for name, data in product_summary.items %}
+                                                <tr>
+                                                    <td>{{ name }}</td>
+                                                    <td class="text-end">C$ {{ data.price|floatformat:2|intcomma }}</td>
+                                                    <td class="text-end">{{ data.qty|floatformat:2|intcomma }}</td>
+                                                    <td class="text-end">C$ {{ data.subtotal|floatformat:2|intcomma }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr>
+                                                <th colspan="3">Total del día</th>
+                                                <th class="text-end">C$ {{ total_sales|floatformat:2|intcomma }}</th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info mb-0">No hay ventas registradas para esta fecha.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% include "orders/_daily_report_entries.html" with block="expense" title="Gastos" entries=expenses concepts=expense_concepts add_label="Agregar gasto" total=expenses_total %}
+                    {% include "orders/_daily_report_entries.html" with block="credit" title="Créditos y pedidos (PedidoYa)" entries=credits concepts=credit_concepts add_label="Agregar crédito o pedido" total=credits_total %}
+                    {% include "orders/_daily_report_entries.html" with block="payment" title="Pagos (salarios)" entries=payments concepts=payment_concepts add_label="Agregar pago" total=payments_total %}
+                </div>
+
+                <div class="col-12 col-lg-4">
+                    <div class="card sticky-lg-top summary-sticky mb-3">
+                        <div class="card-header bg-warning bg-opacity-25">
+                            <h2 class="h5 mb-0">Resumen del día</h2>
+                        </div>
+                        <div class="card-body">
+                            <table class="table mb-0 summary-table">
+                                <tbody>
+                                    <tr>
+                                        <td>Ventas</td>
+                                        <td class="text-end fw-semibold">
+                                            C$ <span data-summary="ventas" data-value="{{ total_sales|unlocalize }}">{{ total_sales|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Gastos</td>
+                                        <td class="text-end">
+                                            C$ <span data-summary="expense" data-value="{{ expenses_total|unlocalize }}">{{ expenses_total|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Créditos y PedidoYa</td>
+                                        <td class="text-end">
+                                            C$ <span data-summary="credit" data-value="{{ credits_total|unlocalize }}">{{ credits_total|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Pagos</td>
+                                        <td class="text-end">
+                                            C$ <span data-summary="payment" data-value="{{ payments_total|unlocalize }}">{{ payments_total|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-active">
+                                        <td class="fw-bold">Entregar</td>
+                                        <td class="text-end fw-bold">
+                                            C$ <span data-summary="deliver" data-value="{{ deliver_total|unlocalize }}">{{ deliver_total|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Efectivo</td>
+                                        <td class="text-end">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <span>C$</span>
+                                                <input type="text"
+                                                       name="cash_amount"
+                                                       class="form-control text-end fw-semibold summary-amount-input"
+                                                       value="{{ cash_total|unlocalize }}"
+                                                       placeholder="0.00"
+                                                       readonly
+                                                       inputmode="none"
+                                                       autocomplete="off"
+                                                       data-amount-label="Efectivo"
+                                                       aria-label="Efectivo">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Tarjeta</td>
+                                        <td class="text-end">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <span>C$</span>
+                                                <input type="text"
+                                                       name="card_amount"
+                                                       class="form-control text-end fw-semibold summary-amount-input"
+                                                       value="{{ card_total|unlocalize }}"
+                                                       placeholder="0.00"
+                                                       readonly
+                                                       inputmode="none"
+                                                       autocomplete="off"
+                                                       data-amount-label="Tarjeta"
+                                                       aria-label="Tarjeta">
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-active">
+                                        <td class="fw-bold">Total</td>
+                                        <td class="text-end fw-bold">
+                                            C$ <span data-summary="total" data-value="{{ received_total|unlocalize }}">{{ received_total|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold">Diferencia C$</td>
+                                        <td class="text-end fw-bold">
+                                            C$ <span data-summary="difference" data-value="{{ difference|unlocalize }}">{{ difference|floatformat:2|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <button type="submit" class="btn btn-primary btn-lg w-100 mt-3">
+                                <span class="material-icons">save</span>
+                                Guardar reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <a href="{% url 'export_orders_csv' %}" class="btn btn-primary">Descargar CSV</a>
-        {% else %}
-            <div class="alert alert-info">No hay ventas registradas para esta fecha.</div>
-        {% endif %}
+        </form>
     </div>
+
+    {{ expense_concepts|json_script:"concepts-expense" }}
+    {{ credit_concepts|json_script:"concepts-credit" }}
+    {{ payment_concepts|json_script:"concepts-payment" }}
+
+    <div class="modal fade"
+         id="conceptModal"
+         tabindex="-1"
+         aria-labelledby="conceptModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="conceptModalLabel">Detalle</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2" id="conceptOptions"></div>
+                    <div class="d-grid mt-2">
+                        <button type="button"
+                                class="btn btn-outline-primary daily-control"
+                                id="conceptOtherBtn">
+                            <span class="material-icons">edit</span>
+                            Otro / escribir nuevo
+                        </button>
+                    </div>
+                    <div class="mt-3 d-none" id="conceptOtherWrap">
+                        <label class="form-label" for="conceptOtherInput">Nuevo detalle</label>
+                        <input type="text"
+                               class="form-control daily-control"
+                               id="conceptOtherInput"
+                               maxlength="255"
+                               placeholder="Escribir nuevo detalle"
+                               autocomplete="off">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button"
+                            class="btn btn-primary btn-lg flex-grow-1"
+                            id="conceptConfirmBtn">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade"
+         id="amountModal"
+         tabindex="-1"
+         aria-labelledby="amountModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="amountModalLabel">Monto</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-body-secondary mb-2" id="amountModalConcept"></p>
+                    <div class="text-center mb-3">
+                        <input type="text"
+                               class="form-control form-control-lg text-center fw-bold"
+                               id="amountModalInput"
+                               value=""
+                               placeholder="Monto C$"
+                               readonly
+                               inputmode="none"
+                               autocomplete="off"
+                               aria-live="polite">
+                    </div>
+                    <div class="row g-2" id="amount-keypad">
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="1">1</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="2">2</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="3">3</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="4">4</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="5">5</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="6">6</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="7">7</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="8">8</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="9">9</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="clear"
+                                    aria-label="Borrar todo">C</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="0">0</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="."
+                                    aria-label="Punto decimal">.</button>
+                        </div>
+                        <div class="col-12">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="backspace"
+                                    aria-label="Borrar último dígito">
+                                <span class="material-icons">backspace</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button"
+                            class="btn btn-primary btn-lg flex-grow-1"
+                            id="amountConfirmBtn">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_css %}
+    <style>
+        .summary-sticky {
+            top: 6.5rem;
+            z-index: 1010;
+        }
+
+        .daily-btn {
+            min-height: 3rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+        }
+
+        .daily-control {
+            min-height: 3rem;
+            font-size: 1rem;
+        }
+
+        .amount-input {
+            cursor: pointer;
+        }
+
+        .summary-amount-input {
+            width: 8rem;
+            min-height: 2.75rem;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .concept-display .material-icons {
+            font-size: 1.5rem;
+        }
+
+        .concept-option {
+            min-height: 3rem;
+            font-size: 1rem;
+            white-space: normal;
+        }
+
+        .daily-icon-btn {
+            min-width: 3rem;
+            min-height: 3rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .daily-icon-btn .material-icons {
+            font-size: 1.5rem;
+        }
+
+        .daily-btn .material-icons,
+        .btn-lg .material-icons {
+            font-size: 1.4rem;
+        }
+
+        .amount-key {
+            min-height: 3.75rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1;
+            touch-action: manipulation;
+        }
+
+        .amount-key:active {
+            transform: scale(0.95);
+        }
+
+        .amount-key .material-icons {
+            font-size: 1.75rem;
+        }
+
+        .summary-table td {
+            padding-top: 0.45rem;
+            padding-bottom: 0.45rem;
+            font-size: 1rem;
+        }
+    </style>
+{% endblock %}
+{% block extra_js %}
+    <script>
+        (function() {
+            'use strict';
+
+            var form = document.querySelector('[data-daily-report-form]');
+            if (!form) return;
+
+            var MAX_INTEGER_DIGITS = 10;
+            var MAX_DECIMALS = 2;
+            var currentAmountInput = null;
+            var amountUserTyped = false;
+            var amountModalInstance = null;
+            var amountModalEl = document.getElementById('amountModal');
+            var currentConceptRow = null;
+            var conceptModalInstance = null;
+            var conceptModalEl = document.getElementById('conceptModal');
+
+            if (amountModalEl && typeof bootstrap !== 'undefined') {
+                amountModalInstance = new bootstrap.Modal(amountModalEl);
+            }
+            if (conceptModalEl && typeof bootstrap !== 'undefined') {
+                conceptModalInstance = new bootstrap.Modal(conceptModalEl);
+            }
+
+            function getConcepts(blockKey) {
+                var script = document.getElementById('concepts-' + blockKey);
+                if (!script) return [];
+                try {
+                    return JSON.parse(script.textContent);
+                } catch (error) {
+                    return [];
+                }
+            }
+
+            function setRowConcept(row, concept) {
+                var hidden = row.querySelector('[data-concept-value]');
+                var text = row.querySelector('[data-concept-text]');
+                if (!hidden || !text) return;
+                hidden.value = concept;
+                text.textContent = concept || 'Seleccionar detalle...';
+                text.classList.toggle('text-body-secondary', !concept);
+            }
+
+            function openConceptModal(row) {
+                currentConceptRow = row;
+
+                var block = row.closest('[data-entry-block]');
+                var blockKey = block ? block.dataset.entryBlock : '';
+                var title = block ? block.dataset.blockTitle : '';
+                var hidden = row.querySelector('[data-concept-value]');
+                var selected = hidden ? hidden.value : '';
+                var concepts = getConcepts(blockKey);
+
+                document.getElementById('conceptModalLabel').textContent =
+                    'Detalle - ' + (title || 'detalle');
+
+                var optionsEl = document.getElementById('conceptOptions');
+                optionsEl.innerHTML = '';
+
+                concepts.forEach(function(concept) {
+                    var col = document.createElement('div');
+                    col.className = 'col-12 col-md-6';
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'btn w-100 concept-option ' +
+                        (concept === selected ? 'btn-primary' : 'btn-outline-secondary');
+                    button.textContent = concept;
+                    button.dataset.concept = concept;
+                    col.appendChild(button);
+                    optionsEl.appendChild(col);
+                });
+
+                var otherWrap = document.getElementById('conceptOtherWrap');
+                var otherInput = document.getElementById('conceptOtherInput');
+                if (selected && concepts.indexOf(selected) === -1) {
+                    otherInput.value = selected;
+                    otherWrap.classList.remove('d-none');
+                } else {
+                    otherInput.value = '';
+                    otherWrap.classList.add('d-none');
+                }
+
+                if (conceptModalInstance) {
+                    conceptModalInstance.show();
+                }
+            }
+
+            function applyOtherConcept() {
+                if (!currentConceptRow) return;
+
+                var otherInput = document.getElementById('conceptOtherInput');
+                var concept = otherInput.value.trim();
+                if (!concept) {
+                    alert('Escribe el detalle.');
+                    return;
+                }
+
+                setRowConcept(currentConceptRow, concept);
+                if (conceptModalInstance) {
+                    conceptModalInstance.hide();
+                }
+            }
+
+            function formatMoney(value) {
+                return Number(value || 0).toLocaleString('es-NI', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function formatAmountValue(value) {
+                var num = parseFloat(value) || 0;
+                return String(Math.round(num * 100) / 100);
+            }
+
+            function sanitizeAmount(value) {
+                var text = value;
+                var dotIndex = text.indexOf('.');
+
+                if (dotIndex !== -1) {
+                    var intPart = text.slice(0, dotIndex).replace(/[^0-9]/g, '');
+                    var decPart = text.slice(dotIndex + 1).replace(/[^0-9]/g, '').slice(0, MAX_DECIMALS);
+
+                    if (intPart.length > MAX_INTEGER_DIGITS) {
+                        intPart = intPart.slice(0, MAX_INTEGER_DIGITS);
+                    }
+                    intPart = intPart.replace(/^0+(?=\d)/, '');
+                    return intPart + '.' + decPart;
+                }
+
+                var digits = text.replace(/[^0-9]/g, '');
+                if (digits.length > MAX_INTEGER_DIGITS) {
+                    digits = digits.slice(0, MAX_INTEGER_DIGITS);
+                }
+                return digits.replace(/^0+(?=\d)/, '');
+            }
+
+            function pressAmountKey(key) {
+                var input = document.getElementById('amountModalInput');
+                var current = input.value;
+
+                if (key === 'clear') {
+                    input.value = '';
+                    amountUserTyped = false;
+                } else if (key === 'backspace') {
+                    input.value = current.length > 1 ? current.slice(0, -1) : '';
+                    amountUserTyped = true;
+                } else if (key === '.') {
+                    if (current.indexOf('.') !== -1) return;
+                    if (!amountUserTyped) {
+                        input.value = '0.';
+                        amountUserTyped = true;
+                    } else if (current === '') {
+                        input.value = '0.';
+                    } else {
+                        input.value = current + '.';
+                    }
+                } else {
+                    var next;
+                    if (!amountUserTyped) {
+                        next = key;
+                        amountUserTyped = true;
+                    } else if (current === '0') {
+                        next = key;
+                    } else {
+                        next = current === '' ? key : current + key;
+                    }
+                    input.value = sanitizeAmount(next);
+                }
+            }
+
+            function openAmountModal(input) {
+                currentAmountInput = input;
+
+                var block = input.closest('[data-entry-block]');
+                var title = block ? block.dataset.blockTitle : '';
+                var conceptText = 'Resumen del día';
+
+                if (block) {
+                    var row = input.closest('tr');
+                    var hidden = row ? row.querySelector('[data-concept-value]') : null;
+                    var concept = hidden ? hidden.value.trim() : '';
+                    document.getElementById('amountModalLabel').textContent =
+                        'Monto - ' + (title || 'detalle');
+                    conceptText = concept
+                        ? 'Detalle: ' + concept
+                        : 'Sin detalle seleccionado.';
+                } else {
+                    document.getElementById('amountModalLabel').textContent =
+                        'Monto - ' + (input.dataset.amountLabel || 'Resumen');
+                }
+                document.getElementById('amountModalConcept').textContent = conceptText;
+
+                var current = parseFloat(input.value) || 0;
+                var modalInput = document.getElementById('amountModalInput');
+                modalInput.value = current > 0 ? formatAmountValue(current) : '';
+
+                amountUserTyped = false;
+                document.getElementById('amountConfirmBtn').textContent =
+                    current > 0 ? 'Actualizar' : 'Aceptar';
+
+                if (amountModalInstance) {
+                    amountModalInstance.show();
+                }
+            }
+
+            function applyAmount() {
+                if (!currentAmountInput) return;
+
+                var raw = document.getElementById('amountModalInput').value;
+                var amount = parseFloat(raw);
+                var isSummary = currentAmountInput.classList.contains('summary-amount-input');
+                if (raw === '' || isNaN(amount) || (!isSummary && amount <= 0)) {
+                    alert(isSummary
+                        ? 'Ingresa un monto válido.'
+                        : 'Ingresa un monto mayor a cero.');
+                    return;
+                }
+
+                currentAmountInput.value = amount.toFixed(2);
+                updateTotals();
+                if (amountModalInstance) {
+                    amountModalInstance.hide();
+                }
+            }
+
+            function setSummary(name, value) {
+                var el = document.querySelector('[data-summary="' + name + '"]');
+                if (!el) return;
+                el.dataset.value = value;
+                el.textContent = formatMoney(value);
+            }
+
+            function getSummary(name) {
+                var el = document.querySelector('[data-summary="' + name + '"]');
+                return el ? parseFloat(el.dataset.value) || 0 : 0;
+            }
+
+            function updateTotals() {
+                var blockTotals = {};
+                form.querySelectorAll('[data-entry-block]').forEach(function(block) {
+                    var key = block.dataset.entryBlock;
+                    var total = 0;
+                    block.querySelectorAll('.amount-input').forEach(function(input) {
+                        total += parseFloat(input.value) || 0;
+                    });
+                    blockTotals[key] = total;
+                    var totalEl = document.querySelector('[data-block-total="' + key + '"]');
+                    if (totalEl) totalEl.textContent = formatMoney(total);
+                });
+
+                var expenses = blockTotals.expense || 0;
+                var credits = blockTotals.credit || 0;
+                var payments = blockTotals.payment || 0;
+                setSummary('expense', expenses);
+                setSummary('credit', credits);
+                setSummary('payment', payments);
+
+                var deliver = getSummary('ventas') - expenses - credits - payments;
+                var cashInput = form.querySelector('[name="cash_amount"]');
+                var cardInput = form.querySelector('[name="card_amount"]');
+                var cash = cashInput ? parseFloat(cashInput.value) || 0 : 0;
+                var card = cardInput ? parseFloat(cardInput.value) || 0 : 0;
+                var total = cash + card;
+                setSummary('deliver', deliver);
+                setSummary('total', total);
+                setSummary('difference', total - deliver);
+            }
+
+            form.querySelectorAll('[data-entry-block]').forEach(function(block) {
+                var tbody = block.querySelector('[data-rows]');
+                var template = block.querySelector('template');
+                var addButton = block.querySelector('[data-add-row]');
+
+                if (addButton && template) {
+                    addButton.addEventListener('click', function() {
+                        tbody.appendChild(template.content.cloneNode(true));
+                        var newRow = tbody.lastElementChild;
+                        var conceptButton = newRow.querySelector('[data-concept-display]');
+                        if (conceptButton) conceptButton.focus();
+                    });
+                }
+
+                tbody.addEventListener('click', function(event) {
+                    var removeButton = event.target.closest('[data-remove-row]');
+                    if (!removeButton) return;
+                    removeButton.closest('tr').remove();
+                    updateTotals();
+                });
+            });
+
+            form.addEventListener('click', function(event) {
+                var conceptButton = event.target.closest('[data-concept-display]');
+                if (conceptButton) {
+                    event.preventDefault();
+                    openConceptModal(conceptButton.closest('tr'));
+                    return;
+                }
+
+                var amountInput = event.target.closest('.amount-input, .summary-amount-input');
+                if (!amountInput) return;
+                event.preventDefault();
+                openAmountModal(amountInput);
+            });
+
+            var conceptOptions = document.getElementById('conceptOptions');
+            if (conceptOptions) {
+                conceptOptions.addEventListener('click', function(event) {
+                    var button = event.target.closest('[data-concept]');
+                    if (!button || !currentConceptRow) return;
+                    setRowConcept(currentConceptRow, button.dataset.concept);
+                    if (conceptModalInstance) {
+                        conceptModalInstance.hide();
+                    }
+                });
+            }
+
+            var conceptOtherBtn = document.getElementById('conceptOtherBtn');
+            if (conceptOtherBtn) {
+                conceptOtherBtn.addEventListener('click', function() {
+                    var otherWrap = document.getElementById('conceptOtherWrap');
+                    var otherInput = document.getElementById('conceptOtherInput');
+                    otherWrap.classList.remove('d-none');
+                    otherInput.focus();
+                });
+            }
+
+            var conceptOtherInput = document.getElementById('conceptOtherInput');
+            if (conceptOtherInput) {
+                conceptOtherInput.addEventListener('keydown', function(event) {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    applyOtherConcept();
+                });
+            }
+
+            var conceptConfirmBtn = document.getElementById('conceptConfirmBtn');
+            if (conceptConfirmBtn) {
+                conceptConfirmBtn.addEventListener('click', applyOtherConcept);
+            }
+
+            if (conceptModalEl) {
+                conceptModalEl.addEventListener('hidden.bs.modal', function() {
+                    currentConceptRow = null;
+                });
+            }
+
+            var keypad = document.getElementById('amount-keypad');
+            if (keypad) {
+                keypad.addEventListener('click', function(event) {
+                    var button = event.target.closest('[data-key]');
+                    if (!button) return;
+                    pressAmountKey(button.dataset.key);
+                });
+            }
+
+            var confirmBtn = document.getElementById('amountConfirmBtn');
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', applyAmount);
+            }
+
+            if (amountModalEl) {
+                amountModalEl.addEventListener('hidden.bs.modal', function() {
+                    currentAmountInput = null;
+                });
+            }
+
+            form.addEventListener('input', updateTotals);
+            updateTotals();
+
+            function updateSummaryStickyOffset() {
+                var nav = document.querySelector('nav.navbar');
+                var card = form.querySelector('.summary-sticky');
+                if (!nav || !card) return;
+                card.style.top = (nav.offsetHeight + 12) + 'px';
+            }
+
+            window.addEventListener('resize', updateSummaryStickyOffset);
+            window.addEventListener('load', updateSummaryStickyOffset);
+            updateSummaryStickyOffset();
+        })();
+    </script>
 {% endblock %}

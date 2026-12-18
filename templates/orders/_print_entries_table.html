@@ -1,0 +1,29 @@
+{% load humanize %}
+<table class="form-table">
+    <thead>
+        <tr>
+            <th>{{ title }}</th>
+            <th class="w-money">MONTO C$</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in entries %}
+            <tr>
+                <td>{{ entry.concept }}</td>
+                <td class="text-end">{{ entry.amount|floatformat:2|intcomma }}</td>
+            </tr>
+        {% endfor %}
+        {% for _ in blank_rows %}
+            <tr>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr>
+            <td class="text-end">{{ total_label }}:</td>
+            <td class="text-end">{{ total|floatformat:2|intcomma }}</td>
+        </tr>
+    </tfoot>
+</table>

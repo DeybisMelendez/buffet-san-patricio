@@ -18,5 +18,12 @@ Contexto opcional:
             <span class="material-icons">arrow_back</span>
             <span>{{ print_toolbar_back_label|default:'Volver' }}</span>
         </a>
+        {% if print_toolbar_alt_url %}
+            <a href="{{ print_toolbar_alt_url }}"
+               class="print-btn print-btn--secondary">
+                <span class="material-icons">{{ print_toolbar_alt_icon|default:'swap_horiz' }}</span>
+                <span>{{ print_toolbar_alt_label }}</span>
+            </a>
+        {% endif %}
     </div>
 </div>
