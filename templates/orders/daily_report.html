@@ -2,13 +2,13 @@
 {% load humanize l10n %}
 {% block title %}Reporte Diario{% endblock %}
 {% block body %}
-    <div class="container-fluid py-3">
+    <div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h1 class="h4 mb-0 d-flex align-items-center gap-2">
                 <span class="material-icons">today</span>
                 Reporte de Ventas
             </h1>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
                 <a href="{% url 'daily_report_print' %}?days_ago={{ days_ago }}&format=carta"
                    class="btn btn-outline-primary daily-btn">
                     <span class="material-icons">description</span>
@@ -22,20 +22,25 @@
             </div>
         </div>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <a href="?days_ago={{ prev_days_ago }}" class="btn btn-outline-primary btn-lg">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <a href="?days_ago={{ prev_days_ago }}"
+               class="btn btn-outline-primary btn-lg"
+               aria-label="Día anterior">
                 <span class="material-icons">chevron_left</span>
-                Día anterior
+                <span class="d-none d-sm-inline">Día anterior</span>
             </a>
-            <span class="fs-5 fw-bold">{{ target_date|date:"d/m/Y" }}</span>
+            <span class="fs-5 fw-bold text-nowrap">{{ target_date|date:"d/m/Y" }}</span>
             {% if days_ago > 0 %}
-                <a href="?days_ago={{ next_days_ago }}" class="btn btn-outline-primary btn-lg">
-                    Día siguiente
+                <a href="?days_ago={{ next_days_ago }}"
+                   class="btn btn-outline-primary btn-lg"
+                   aria-label="Día siguiente">
+                    <span class="d-none d-sm-inline">Día siguiente</span>
                     <span class="material-icons">chevron_right</span>
                 </a>
             {% else %}
-                <span class="btn btn-outline-secondary btn-lg disabled">
-                    Día siguiente
+                <span class="btn btn-outline-secondary btn-lg disabled"
+                      aria-label="Día siguiente">
+                    <span class="d-none d-sm-inline">Día siguiente</span>
                     <span class="material-icons">chevron_right</span>
                 </span>
             {% endif %}
@@ -43,8 +48,8 @@
 
         <p class="text-body-secondary mb-3">
             <strong>Sucursal:</strong> {{ company.name|default:"—" }}
-            <span class="mx-2">|</span>
-            <strong>Empleado:</strong> {{ employee_name }}
+            <span class="d-none d-sm-inline mx-2">|</span>
+            <span class="d-block d-sm-inline"><strong>Empleado:</strong> {{ employee_name }}</span>
         </p>
 
         <form method="post" id="dailyReportForm" data-daily-report-form>
@@ -69,25 +74,31 @@
                                         <thead>
                                             <tr>
                                                 <th>Producto</th>
-                                                <th class="text-end">Precio Unitario</th>
-                                                <th class="text-end">Cantidad</th>
+                                                <th class="text-end d-none d-md-table-cell">Precio Unitario</th>
+                                                <th class="text-end d-none d-md-table-cell">Cantidad</th>
                                                 <th class="text-end">Subtotal</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {% for name, data in product_summary.items %}
                                                 <tr>
-                                                    <td>{{ name }}</td>
-                                                    <td class="text-end">C$ {{ data.price|floatformat:2|intcomma }}</td>
-                                                    <td class="text-end">{{ data.qty|floatformat:2|intcomma }}</td>
-                                                    <td class="text-end">C$ {{ data.subtotal|floatformat:2|intcomma }}</td>
+                                                    <td>
+                                                        {{ name }}
+                                                        <div class="small text-body-secondary d-md-none">
+                                                            {{ data.qty|floatformat:2|intcomma }} × C$ {{ data.price|floatformat:2|intcomma }}
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-end d-none d-md-table-cell">C$ {{ data.price|floatformat:2|intcomma }}</td>
+                                                    <td class="text-end d-none d-md-table-cell">{{ data.qty|floatformat:2|intcomma }}</td>
+                                                    <td class="text-end text-nowrap">C$ {{ data.subtotal|floatformat:2|intcomma }}</td>
                                                 </tr>
                                             {% endfor %}
                                         </tbody>
                                         <tfoot>
                                             <tr>
-                                                <th colspan="3">Total del día</th>
-                                                <th class="text-end">C$ {{ total_sales|floatformat:2|intcomma }}</th>
+                                                <th colspan="1" class="d-md-none">Total del día</th>
+                                                <th colspan="3" class="d-none d-md-table-cell">Total del día</th>
+                                                <th class="text-end text-nowrap">C$ {{ total_sales|floatformat:2|intcomma }}</th>
                                             </tr>
                                         </tfoot>
                                     </table>
@@ -101,9 +112,13 @@
                     {% include "orders/_daily_report_entries.html" with block="expense" title="Gastos" entries=expenses concepts=expense_concepts add_label="Agregar gasto" total=expenses_total %}
                     {% include "orders/_daily_report_entries.html" with block="credit" title="Créditos y pedidos (PedidoYa)" entries=credits concepts=credit_concepts add_label="Agregar crédito o pedido" total=credits_total %}
                     {% include "orders/_daily_report_entries.html" with block="payment" title="Pagos (salarios)" entries=payments concepts=payment_concepts add_label="Agregar pago" total=payments_total %}
+                    <button type="submit" class="btn btn-primary btn-lg w-100 d-lg-none mb-3">
+                        <span class="material-icons">save</span>
+                        Guardar reporte
+                    </button>
                 </div>
 
-                <div class="col-12 col-lg-4">
+                <div class="col-12 col-lg-4 order-first order-lg-last">
                     <div class="card sticky-lg-top summary-sticky mb-3">
                         <div class="card-header bg-warning bg-opacity-25">
                             <h2 class="h5 mb-0">Resumen del día</h2>
@@ -346,9 +361,11 @@
 {% endblock %}
 {% block extra_css %}
     <style>
-        .summary-sticky {
-            top: 6.5rem;
-            z-index: 1010;
+        @media (min-width: 992px) {
+            .summary-sticky {
+                top: 6.5rem;
+                z-index: 1010;
+            }
         }
 
         .daily-btn {
@@ -422,6 +439,16 @@
             padding-top: 0.45rem;
             padding-bottom: 0.45rem;
             font-size: 1rem;
+        }
+
+        .entry-amount-group {
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .entry-amount-group {
+                width: 10rem;
+            }
         }
     </style>
 {% endblock %}
@@ -605,7 +632,7 @@
                 var conceptText = 'Resumen del día';
 
                 if (block) {
-                    var row = input.closest('tr');
+                    var row = input.closest('[data-entry-row]');
                     var hidden = row ? row.querySelector('[data-concept-value]') : null;
                     var concept = hidden ? hidden.value.trim() : '';
                     document.getElementById('amountModalLabel').textContent =
@@ -712,7 +739,7 @@
                 tbody.addEventListener('click', function(event) {
                     var removeButton = event.target.closest('[data-remove-row]');
                     if (!removeButton) return;
-                    removeButton.closest('tr').remove();
+                    removeButton.closest('[data-entry-row]').remove();
                     updateTotals();
                 });
             });
@@ -721,7 +748,7 @@
                 var conceptButton = event.target.closest('[data-concept-display]');
                 if (conceptButton) {
                     event.preventDefault();
-                    openConceptModal(conceptButton.closest('tr'));
+                    openConceptModal(conceptButton.closest('[data-entry-row]'));
                     return;
                 }
 
@@ -800,6 +827,10 @@
                 var nav = document.querySelector('nav.navbar');
                 var card = form.querySelector('.summary-sticky');
                 if (!nav || !card) return;
+                if (!window.matchMedia('(min-width: 992px)').matches) {
+                    card.style.top = '';
+                    return;
+                }
                 card.style.top = (nav.offsetHeight + 12) + 'px';
             }
 

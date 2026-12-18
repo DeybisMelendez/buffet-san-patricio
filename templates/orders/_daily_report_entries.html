@@ -2,7 +2,7 @@
 <div class="card mb-3"
      data-entry-block="{{ block }}"
      data-block-title="{{ title }}">
-    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 class="h5 mb-0">{{ title }}</h2>
         <span class="fs-5 fw-bold text-nowrap">
             Total: C$
@@ -10,95 +10,47 @@
         </span>
     </div>
     <div class="card-body">
-        <div class="table-responsive">
-            <table class="table align-middle mb-3">
-                <thead>
-                    <tr>
-                        <th>Detalle</th>
-                        <th class="text-end" style="width: 160px;">Monto C$</th>
-                        <th style="width: 56px;"></th>
-                    </tr>
-                </thead>
-                <tbody data-rows>
-                    {% for entry in entries %}
-                        <tr>
-                            <td>
-                                <input type="hidden"
-                                       name="{{ block }}_concept"
-                                       data-concept-value
-                                       value="{{ entry.concept }}">
-                                <button type="button"
-                                        class="btn btn-outline-secondary w-100 daily-control concept-display d-flex justify-content-between align-items-center gap-2"
-                                        data-concept-display>
-                                    <span data-concept-text class="text-start{% if not entry.concept %} text-body-secondary{% endif %}">{{ entry.concept|default:"Seleccionar detalle..." }}</span>
-                                    <span class="material-icons">arrow_drop_down</span>
-                                </button>
-                            </td>
-                            <td>
-                                <input type="text"
-                                       name="{{ block }}_amount"
-                                       class="form-control daily-control text-end fw-semibold amount-input"
-                                       value="{{ entry.amount|unlocalize }}"
-                                       placeholder="0.00"
-                                       readonly
-                                       inputmode="none"
-                                       autocomplete="off"
-                                       aria-label="Monto">
-                            </td>
-                            <td>
-                                <button type="button"
-                                        class="btn btn-outline-danger daily-icon-btn"
-                                        data-remove-row
-                                        aria-label="Eliminar fila">
-                                    <span class="material-icons">delete</span>
-                                </button>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    <tr>
-                        <td>
-                            <input type="hidden"
-                                   name="{{ block }}_concept"
-                                   data-concept-value
-                                   value="">
-                            <button type="button"
-                                    class="btn btn-outline-secondary w-100 daily-control concept-display d-flex justify-content-between align-items-center gap-2"
-                                    data-concept-display>
-                                <span data-concept-text class="text-start text-body-secondary">Seleccionar detalle...</span>
-                                <span class="material-icons">arrow_drop_down</span>
-                            </button>
-                        </td>
-                        <td>
+        <div data-rows>
+            {% for entry in entries %}
+                <div class="row g-2 align-items-center mb-2" data-entry-row>
+                    <div class="col-12 col-md">
+                        <input type="hidden"
+                               name="{{ block }}_concept"
+                               data-concept-value
+                               value="{{ entry.concept }}">
+                        <button type="button"
+                                class="btn btn-outline-secondary w-100 daily-control concept-display d-flex justify-content-between align-items-center gap-2"
+                                data-concept-display>
+                            <span data-concept-text class="text-start{% if not entry.concept %} text-body-secondary{% endif %}">{{ entry.concept|default:"Seleccionar detalle..." }}</span>
+                            <span class="material-icons">arrow_drop_down</span>
+                        </button>
+                    </div>
+                    <div class="col col-md-auto">
+                        <div class="input-group entry-amount-group">
+                            <span class="input-group-text daily-control">C$</span>
                             <input type="text"
                                    name="{{ block }}_amount"
                                    class="form-control daily-control text-end fw-semibold amount-input"
+                                   value="{{ entry.amount|unlocalize }}"
                                    placeholder="0.00"
                                    readonly
                                    inputmode="none"
                                    autocomplete="off"
                                    aria-label="Monto">
-                        </td>
-                        <td>
-                            <button type="button"
-                                    class="btn btn-outline-danger daily-icon-btn"
-                                    data-remove-row
-                                    aria-label="Eliminar fila">
-                                <span class="material-icons">delete</span>
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <button type="button"
-                class="btn btn-outline-primary btn-lg w-100"
-                data-add-row>
-            <span class="material-icons">add</span>
-            {{ add_label }}
-        </button>
-        <template>
-            <tr>
-                <td>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button"
+                                class="btn btn-outline-danger daily-icon-btn"
+                                data-remove-row
+                                aria-label="Eliminar fila">
+                            <span class="material-icons">delete</span>
+                        </button>
+                    </div>
+                </div>
+            {% endfor %}
+            <div class="row g-2 align-items-center mb-2" data-entry-row>
+                <div class="col-12 col-md">
                     <input type="hidden"
                            name="{{ block }}_concept"
                            data-concept-value
@@ -109,26 +61,72 @@
                         <span data-concept-text class="text-start text-body-secondary">Seleccionar detalle...</span>
                         <span class="material-icons">arrow_drop_down</span>
                     </button>
-                </td>
-                <td>
-                    <input type="text"
-                           name="{{ block }}_amount"
-                           class="form-control daily-control text-end fw-semibold amount-input"
-                           placeholder="0.00"
-                           readonly
-                           inputmode="none"
-                           autocomplete="off"
-                           aria-label="Monto">
-                </td>
-                <td>
+                </div>
+                <div class="col col-md-auto">
+                    <div class="input-group entry-amount-group">
+                        <span class="input-group-text daily-control">C$</span>
+                        <input type="text"
+                               name="{{ block }}_amount"
+                               class="form-control daily-control text-end fw-semibold amount-input"
+                               placeholder="0.00"
+                               readonly
+                               inputmode="none"
+                               autocomplete="off"
+                               aria-label="Monto">
+                    </div>
+                </div>
+                <div class="col-auto">
                     <button type="button"
                             class="btn btn-outline-danger daily-icon-btn"
                             data-remove-row
                             aria-label="Eliminar fila">
                         <span class="material-icons">delete</span>
                     </button>
-                </td>
-            </tr>
+                </div>
+            </div>
+        </div>
+        <button type="button"
+                class="btn btn-outline-primary btn-lg w-100"
+                data-add-row>
+            <span class="material-icons">add</span>
+            {{ add_label }}
+        </button>
+        <template>
+            <div class="row g-2 align-items-center mb-2" data-entry-row>
+                <div class="col-12 col-md">
+                    <input type="hidden"
+                           name="{{ block }}_concept"
+                           data-concept-value
+                           value="">
+                    <button type="button"
+                            class="btn btn-outline-secondary w-100 daily-control concept-display d-flex justify-content-between align-items-center gap-2"
+                            data-concept-display>
+                        <span data-concept-text class="text-start text-body-secondary">Seleccionar detalle...</span>
+                        <span class="material-icons">arrow_drop_down</span>
+                    </button>
+                </div>
+                <div class="col col-md-auto">
+                    <div class="input-group entry-amount-group">
+                        <span class="input-group-text daily-control">C$</span>
+                        <input type="text"
+                               name="{{ block }}_amount"
+                               class="form-control daily-control text-end fw-semibold amount-input"
+                               placeholder="0.00"
+                               readonly
+                               inputmode="none"
+                               autocomplete="off"
+                               aria-label="Monto">
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <button type="button"
+                            class="btn btn-outline-danger daily-icon-btn"
+                            data-remove-row
+                            aria-label="Eliminar fila">
+                        <span class="material-icons">delete</span>
+                    </button>
+                </div>
+            </div>
         </template>
     </div>
 </div>
