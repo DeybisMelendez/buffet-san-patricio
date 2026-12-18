@@ -20,6 +20,11 @@
                    target="_blank">
                     <span class="material-icons">visibility</span> Vista Previa
                 </a>
+                <button type="button"
+                        class="btn btn-success"
+                        onclick="sharePdfFromUrl('{% url 'server_invoice_pdf' invoice.number %}', 'Factura-{{ invoice.display_number }}.pdf')">
+                    <span class="material-icons">share</span> Compartir
+                </button>
                 <a href="{% url 'server_invoice_pdf' invoice.number %}"
                    class="btn btn-primary">
                     <span class="material-icons">picture_as_pdf</span> Descargar PDF
@@ -161,4 +166,7 @@
             </div>
         </div>
     </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/share-pdf.js' %}"></script>
 {% endblock %}

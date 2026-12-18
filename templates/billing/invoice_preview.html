@@ -1,4 +1,5 @@
 {% load billing_tags %}
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
     <head>
@@ -133,7 +134,13 @@
     <body>
         <div class="toolbar">
             <a href="{% url 'server_invoice_detail' invoice.number %}">← Volver a la factura</a>
-            <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+            <div style="display: flex; gap: 8px;">
+                <button type="button"
+                        onclick="sharePdfFromUrl('{% url 'server_invoice_pdf' invoice.number %}', 'Factura-{{ invoice.display_number }}.pdf')">
+                    Compartir
+                </button>
+                <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+            </div>
         </div>
         <div class="sheet">
             <!-- ========== Cabecera ========== -->
@@ -229,5 +236,6 @@
                 <div class="stamped" style="border-color: #1e8449; color: #1e8449;">PAGADA</div>
             {% endif %}
         </div>
+        <script src="{% static 'js/share-pdf.js' %}"></script>
     </body>
 </html>

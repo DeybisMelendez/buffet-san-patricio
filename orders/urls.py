@@ -36,6 +36,7 @@ urlpatterns = [
         views.print_daily_report,
         name="daily_report_print",
     ),
+    path("orders/daily/pdf/", views.daily_report_pdf, name="daily_report_pdf"),
     path("orders/", views.report_orders, name="report_orders"),
     path("orders/csv/", views.export_orders_csv, name="export_orders_csv"),
     # Alias español
