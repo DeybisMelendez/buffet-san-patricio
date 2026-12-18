@@ -2,8 +2,8 @@
 {% load humanize %}
 {% block title %}Detalle Arqueo #{{ register.id }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">
             Turno #{{ register.id }}
             {% if register.closing_time %}
                 <span class="badge bg-secondary">Cerrado</span>
@@ -142,26 +142,26 @@
                     <h5 class="mb-0">Cierre del Turno</h5>
                 </div>
                 <div class="card-body">
-                    <div class="row text-center">
-                        <div class="col-md-4">
+                    <div class="row g-3 text-center">
+                        <div class="col-12 col-md-4">
                             <div class="p-3 border rounded bg-light">
                                 <small class="text-muted">Monto de Cierre</small>
-                                <h3 class="mb-0">C$ {{ register.closing_amount|floatformat:2|intcomma }}</h3>
+                                <div class="h3 mb-0 text-nowrap">C$ {{ register.closing_amount|floatformat:2|intcomma }}</div>
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <div class="p-3 border rounded bg-light">
                                 <small class="text-muted">Efectivo Esperado</small>
-                                <h3 class="mb-0 text-success">C$ {{ expected|floatformat:2|intcomma }}</h3>
+                                <div class="h3 mb-0 text-success text-nowrap">C$ {{ expected|floatformat:2|intcomma }}</div>
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <div class="p-3 border rounded {% if register.get_difference > 0 %}bg-success-subtle border-success {% elif register.get_difference < 0 %}bg-danger-subtle border-danger {% else %}bg-warning-subtle border-warning{% endif %}">
                                 <small class="text-muted">Diferencia</small>
-                                <h3 class="mb-0 {% if register.get_difference > 0 %}text-success {% elif register.get_difference < 0 %}text-danger {% else %}text-warning{% endif %}">
+                                <div class="h3 mb-0 text-nowrap {% if register.get_difference > 0 %}text-success {% elif register.get_difference < 0 %}text-danger {% else %}text-warning{% endif %}">
                                     {% if register.get_difference > 0 %}+{% endif %}
                                     C$ {{ register.get_difference|floatformat:2|intcomma }}
-                                </h3>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -179,32 +179,39 @@
                             <thead>
                                 <tr>
                                     <th>Factura</th>
-                                    <th>Mesa</th>
-                                    <th>Cajero</th>
-                                    <th>Tipo Pago</th>
+                                    <th class="d-none d-md-table-cell">Mesa</th>
+                                    <th class="d-none d-md-table-cell">Cajero</th>
+                                    <th class="d-none d-md-table-cell">Tipo Pago</th>
                                     <th class="text-end">Total</th>
-                                    <th>Hora</th>
+                                    <th class="d-none d-md-table-cell">Hora</th>
                                     <th class="text-center">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for invoice in invoices %}
                                     <tr class="{% if invoice.payment_type == 'PENDIENTE' %}table-warning{% endif %}">
-                                        <td>#{{ invoice.invoice_number }}</td>
-                                        <td>{{ invoice.table.name|default:"-" }}</td>
-                                        <td>{{ invoice.cashier.username }}</td>
-                                        <td>{{ invoice.get_payment_type_display }}</td>
-                                        <td class="text-end">C$ {{ invoice.total|floatformat:2|intcomma }}</td>
-                                        <td>{{ invoice.created_at|time:"H:i" }}</td>
-                                        <td class="text-center">
+                                        <td>
+                                            #{{ invoice.invoice_number }}
+                                            <div class="small text-body-secondary d-md-none">
+                                                Mesa {{ invoice.table.name|default:"-" }} · {{ invoice.get_payment_type_display }} · {{ invoice.created_at|time:"H:i" }}
+                                            </div>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.table.name|default:"-" }}</td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.cashier.username }}</td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.get_payment_type_display }}</td>
+                                        <td class="text-end text-nowrap">C$ {{ invoice.total|floatformat:2|intcomma }}</td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.created_at|time:"H:i" }}</td>
+                                        <td class="text-center text-nowrap">
                                             {% if invoice.payment_type == 'PENDIENTE' %}
                                                 <a href="{% url 'update_invoice_payment' invoice.id %}"
-                                                   class="btn btn-success btn-sm">
+                                                   class="btn btn-success btn-sm"
+                                                   aria-label="Cobrar factura">
                                                     <i class="material-icons">payments</i>
                                                 </a>
                                             {% endif %}
                                             <a href="{% url 'print_invoice' invoice.id %}"
-                                               class="btn btn-secondary btn-sm">
+                                               class="btn btn-secondary btn-sm"
+                                               aria-label="Imprimir factura">
                                                 <i class="material-icons">print</i>
                                             </a>
                                         </td>
@@ -224,7 +231,7 @@
                 <div class="card-body">{{ register.notes|linebreaks }}</div>
             </div>
         {% endif %}
-        <div class="d-flex gap-2">
+        <div class="d-grid d-sm-flex gap-2">
             <a href="{% url 'print_cash_register' register.id %}"
                class="btn btn-primary">
                 <i class="material-icons">print</i> Imprimir Arqueo

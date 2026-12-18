@@ -121,7 +121,7 @@ GridUtils.addToolbar = function(containerId, gridContainerId, filename = 'export
     if (!container) return;
 
     const toolbar = document.createElement('div');
-    toolbar.className = 'd-flex gap-2 mb-3';
+    toolbar.className = 'd-flex flex-wrap gap-2 mb-3';
     toolbar.innerHTML = `
         <button type="button" class="btn btn-outline-secondary btn-sm"
                 onclick="window.GridUtils.copyToClipboard()">

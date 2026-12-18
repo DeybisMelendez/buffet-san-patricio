@@ -2,8 +2,8 @@
 {% load humanize %}
 {% block title %}Receta de {{ product.name }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">description</i> Receta de {{ product.name }}</h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">description</i> Receta de {{ product.name }}</h1>
         <div class="card">
             <div class="card-header">
                 <h5 class="mb-1">Gestionar Ingredientes</h5>
@@ -14,53 +14,50 @@
                     {% csrf_token %}
                     {{ formset.management_form }}
                     <template id="empty-form-template">
-                        <tr class="formset-row" data-form-index="__prefix__">
-                            <td>
+                        <div class="row g-2 align-items-center border-bottom py-2 formset-row" data-form-index="__prefix__">
+                            <div class="col-12 col-md">
                                 {{ formset.empty_form.id }}
                                 {{ formset.empty_form.ingredient }}
                                 <small class="form-text text-body-secondary"></small>
-                            </td>
-                            <td>{{ formset.empty_form.quantity }}</td>
-                            <td>
-                                <button type="button" class="btn btn-danger btn-sm delete-row"><i class="material-icons">delete</i> Eliminar</button>
+                            </div>
+                            <div class="col-8 col-md-3">
+                                <label class="form-label small mb-1 d-md-none">Cantidad por Producto</label>
+                                {{ formset.empty_form.quantity }}
+                            </div>
+                            <div class="col-4 col-md-auto text-end">
+                                <button type="button" class="btn btn-outline-danger btn-sm delete-row" aria-label="Eliminar ingrediente">
+                                    <i class="material-icons">delete</i>
+                                    <span class="d-none d-md-inline">Eliminar</span>
+                                </button>
                                 {% if formset.empty_form.instance.pk %}{{ formset.empty_form.DELETE }}{% endif %}
-                            </td>
-                        </tr>
+                            </div>
+                        </div>
                     </template>
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Ingrediente</th>
-                                    <th>Cantidad por Producto</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody id="formset-container">
-                                {% for form in formset %}
-                                    <tr class="formset-row" data-form-index="{{ forloop.counter0 }}">
-                                        <td>
-                                            {{ form.id }}
-                                            {% if form.ingredient.errors %}<div class="text-danger small">{{ form.ingredient.errors }}</div>{% endif %}
-                                            {{ form.ingredient }}
-                                            {% if form.instance.pk %}<small class="form-text text-body-secondary">{{ form.instance.ingredient.unit }}</small>{% endif %}
-                                        </td>
-                                        <td>
-                                            {% if form.quantity.errors %}<div class="text-danger small">{{ form.quantity.errors }}</div>{% endif %}
-                                            {{ form.quantity }}
-                                        </td>
-                                        <td>
-                                            <button type="button" class="btn btn-danger btn-sm" onclick="removeForm({{ forloop.counter0 }}, {{ form.instance.pk|yesno:'true,false' }})">
-                                                <i class="material-icons">delete</i> Eliminar
-                                            </button>
-                                            {% if form.instance.pk %}{{ form.DELETE }}{% endif %}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                    <div id="formset-container" class="card card-body py-2 mb-3">
+                        {% for form in formset %}
+                            <div class="row g-2 align-items-center border-bottom py-2 formset-row" data-form-index="{{ forloop.counter0 }}">
+                                <div class="col-12 col-md">
+                                    {{ form.id }}
+                                    {% if form.ingredient.errors %}<div class="text-danger small">{{ form.ingredient.errors }}</div>{% endif %}
+                                    {{ form.ingredient }}
+                                    {% if form.instance.pk %}<small class="form-text text-body-secondary">{{ form.instance.ingredient.unit }}</small>{% endif %}
+                                </div>
+                                <div class="col-8 col-md-3">
+                                    <label class="form-label small mb-1 d-md-none">Cantidad por Producto</label>
+                                    {% if form.quantity.errors %}<div class="text-danger small">{{ form.quantity.errors }}</div>{% endif %}
+                                    {{ form.quantity }}
+                                </div>
+                                <div class="col-4 col-md-auto text-end">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeForm({{ forloop.counter0 }}, {{ form.instance.pk|yesno:'true,false' }})" aria-label="Eliminar ingrediente">
+                                        <i class="material-icons">delete</i>
+                                        <span class="d-none d-md-inline">Eliminar</span>
+                                    </button>
+                                    {% if form.instance.pk %}{{ form.DELETE }}{% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 d-grid d-sm-flex gap-2">
                         <button type="button" class="btn btn-success" id="addFormBtn"><i class="material-icons">add</i> Agregar Ingrediente</button>
                         <button type="submit" class="btn btn-primary"><i class="material-icons">save</i> Guardar Receta</button>
                         <a href="{% url 'product_list' %}" class="btn btn-secondary"><i class="material-icons">arrow_back</i> Volver a Productos</a>
@@ -96,7 +93,7 @@ function addForm() {
         if (el.htmlFor) el.htmlFor = el.htmlFor.replace(/__prefix__/g, newIndex);
     });
 
-    var tr = newRow.querySelector('tr');
+    var tr = newRow.querySelector('.formset-row');
     tr.setAttribute('data-form-index', newIndex);
 
     var deleteBtn = tr.querySelector('.delete-row');
@@ -139,7 +136,7 @@ if (addBtn) addBtn.addEventListener('click', addForm);
 // Add handlers to existing delete buttons
 container.querySelectorAll('.delete-row').forEach(function(btn) {
     btn.addEventListener('click', function() {
-        var row = btn.closest('tr');
+        var row = btn.closest('.formset-row');
         if (row) {
             var del = row.querySelector('input[name$="-DELETE"]');
             if (del) del.checked = true;

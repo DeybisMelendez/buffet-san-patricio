@@ -21,12 +21,14 @@
 </style>
 {% endblock %}
 {% block body %}
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-            <h1 class="mb-0">Comandar</h1>
-            <a href="{% url 'order_history' %}" class="btn btn-outline-secondary btn-sm">
-                <i class="material-icons">history</i> Historial de Comandas
-            </a>
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mb-md-4">
+            <h1 class="h3 mb-0">Comandar</h1>
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
+                <a href="{% url 'order_history' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="material-icons">history</i> Historial de Comandas
+                </a>
+            </div>
         </div>
         {% if not cash_register_open %}
             {% if user|has_group:"Cajero" or user|has_group:"Supervisor" or user|is_administrador or user.is_superuser %}
@@ -69,7 +71,7 @@
                                         <i class="material-icons">add</i> Comanda
                                     </span>
                                 {% endif %}
-                                <div class="d-flex gap-2">
+                                <div class="d-flex flex-column flex-sm-row gap-2">
                                     <a href="{% url 'table_orders' item.table.id %}"
                                        class="btn btn-outline-secondary btn-lg flex-fill d-flex align-items-center justify-content-center gap-1">
                                         <i class="material-icons">list_alt</i> Ver

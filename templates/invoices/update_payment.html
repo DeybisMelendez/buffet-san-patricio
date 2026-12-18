@@ -2,8 +2,8 @@
 {% load humanize %}
 {% block title %}Cobrar Factura {{ invoice.invoice_number }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">Cobrar Factura #{{ invoice.invoice_number }}</h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">Cobrar Factura #{{ invoice.invoice_number }}</h1>
         {% if invoice.table %}<h3>Mesa {{ invoice.table.name }}</h3>{% endif %}
         <div class="card mb-4">
             <div class="card-header">
@@ -40,7 +40,7 @@
                 <div class="alert alert-secondary" id="change-container" style="display: none;">
                     <strong>Cambio:</strong> C$ <span id="change-amount">0.00</span>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-grid d-sm-flex gap-2">
                     <button type="submit" class="btn btn-success" id="submitBtn">
                         <i class="material-icons">payments</i> Cobrar
                     </button>

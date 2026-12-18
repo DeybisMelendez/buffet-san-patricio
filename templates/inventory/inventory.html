@@ -1,49 +1,47 @@
 {% extends "layout.html" %}
 {% block title %}Ajuste de Inventario{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">fact_check</i> Ajuste de Inventario</h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">fact_check</i> Ajuste de Inventario</h1>
         <p class="mb-4">
             Ingresa el saldo físico encontrado para cada ingrediente. El sistema calculará y aplicará automáticamente los ajustes necesarios.
         </p>
         <form method="post">
             {% csrf_token %}
-            <div class="table-responsive">
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th>Bodega</th>
-                            <th>Ingrediente</th>
-                            <th>Stock Actual</th>
-                            <th>Saldo Encontrado</th>
-                            <th>Diferencia</th>
-                            <th>Unidad</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for ing in ingredients %}
-                            <tr data-inventory-row data-actual="{{ ing.stock_quantity }}">
-                                <td>{{ ing.warehouse }}</td>
-                                <td>{{ ing.name }}</td>
-                                <td>{{ ing.stock_quantity|floatformat:2 }}</td>
-                                <td>
-                                    <input type="number"
-                                           step="0.01"
-                                           name="found_{{ ing.id }}"
-                                           value="{{ ing.stock_quantity }}"
-                                           data-found
-                                           required
-                                           class="form-control"
-                                           style="width: 100px;">
-                                </td>
-                                <td data-diff>0.00</td>
-                                <td>{{ ing.unit }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="card">
+                <div class="card-body py-2">
+                    {% for ing in ingredients %}
+                        <div class="row g-2 align-items-center border-bottom py-2"
+                             data-inventory-row
+                             data-actual="{{ ing.stock_quantity }}">
+                            <div class="col-12 col-md-5">
+                                <div class="fw-semibold">{{ ing.name }}</div>
+                                <div class="small text-body-secondary">
+                                    {{ ing.warehouse }} · Stock actual: {{ ing.stock_quantity|floatformat:2 }} {{ ing.unit }}
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small mb-1 d-md-none">Saldo encontrado ({{ ing.unit }})</label>
+                                <input type="number"
+                                       step="0.01"
+                                       name="found_{{ ing.id }}"
+                                       value="{{ ing.stock_quantity }}"
+                                       data-found
+                                       required
+                                       class="form-control">
+                            </div>
+                            <div class="col-6 col-md-2 text-end">
+                                <span class="small text-body-secondary d-block">Diferencia</span>
+                                <span data-diff class="fw-semibold">0.00</span>
+                            </div>
+                            <div class="col-12 col-md-2 text-md-end d-none d-md-block">
+                                {{ ing.unit }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
             </div>
-            <div class="mb-3">
+            <div class="mb-3 mt-3">
                 <label for="note" class="form-label">Agregar nota</label>
                 <textarea id="note"
                           name="note"
@@ -52,7 +50,7 @@
                           class="form-control"
                           rows="3"></textarea>
             </div>
-            <div class="mb-3">
+            <div class="mb-3 d-grid d-sm-block">
                 <button type="submit" class="btn btn-primary"><i class="material-icons">save</i> Guardar Ajustes</button>
             </div>
         </form>

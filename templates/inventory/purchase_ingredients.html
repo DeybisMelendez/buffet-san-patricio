@@ -2,50 +2,34 @@
 {% load humanize %}
 {% block title %}Registrar Ingreso de Ingredientes{% endblock %}
 {% block body %}
-<div class="container-fluid py-3">
-    <div class="row mb-3">
-        <div class="col">
-            <h4 class="mb-0"><span class="material-icons">shopping_cart</span> Registrar Ingreso de Ingredientes</h4>
-        </div>
-    </div>
+<div>
+    <h4 class="mb-3"><span class="material-icons">shopping_cart</span> Registrar Ingreso de Ingredientes</h4>
     <form method="post">
         {% csrf_token %}
         <div class="card">
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Bodega</th>
-                                <th>Ingrediente</th>
-                                <th>Unidad</th>
-                                <th >Stock Actual</th>
-                                <th >Cantidad a Comprar</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for ing in ingredients %}
-                                <tr>
-                                    <td>{{ ing.warehouse }}</td>
-                                    <td>{{ ing.name }}</td>
-                                    <td>{{ ing.unit }}</td>
-                                    <td>{{ ing.stock_quantity|floatformat:2|intcomma }}</td>
-                                    <td style="width: 140px;">
-                                        <input type="number"
-                                               name="purchase_{{ ing.id }}"
-                                               step="0.01"
-                                               min="0"
-                                               placeholder="0"
-                                               class="form-control form-control-sm text-center">
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+            <div class="card-body py-2">
+                {% for ing in ingredients %}
+                    <div class="row g-2 align-items-center border-bottom py-2">
+                        <div class="col-12 col-md-5">
+                            <div class="fw-semibold">{{ ing.name }}</div>
+                            <div class="small text-body-secondary">
+                                {{ ing.warehouse }} · {{ ing.unit }} · Stock actual: {{ ing.stock_quantity|floatformat:2|intcomma }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4 ms-md-auto">
+                            <label class="form-label small mb-1 d-md-none">Cantidad a comprar ({{ ing.unit }})</label>
+                            <input type="number"
+                                   name="purchase_{{ ing.id }}"
+                                   step="0.01"
+                                   min="0"
+                                   placeholder="0"
+                                   class="form-control form-control-sm text-end">
+                        </div>
+                    </div>
+                {% endfor %}
             </div>
-            <div class="card-footer text-end">
-                <button type="submit" class="btn btn-primary btn-sm">
+            <div class="card-footer d-grid d-sm-flex justify-content-sm-end">
+                <button type="submit" class="btn btn-primary">
                     <span class="material-icons">save</span> Registrar Compras
                 </button>
             </div>

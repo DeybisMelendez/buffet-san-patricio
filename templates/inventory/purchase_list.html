@@ -6,17 +6,26 @@
 <style>
 .gridjs-wrapper { box-shadow: none; }
 .gridjs-table { width: 100%; }
+
+@media (max-width: 767.98px) {
+    #grid-container .gridjs-th:nth-child(2),
+    #grid-container .gridjs-td:nth-child(2),
+    #grid-container .gridjs-th:nth-child(4),
+    #grid-container .gridjs-td:nth-child(4),
+    #grid-container .gridjs-th:nth-child(5),
+    #grid-container .gridjs-td:nth-child(5) {
+        display: none;
+    }
+}
 </style>
 {% endblock %}
 {% block body %}
-<div class="container-fluid py-3">
-    <div class="row mb-3">
-        <div class="col">
-            <h4 class="mb-0">
-                <span class="material-icons">shopping_cart</span> Lista de Compras
-            </h4>
-        </div>
-        <div class="col-auto">
+<div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="mb-0">
+            <span class="material-icons">shopping_cart</span> Lista de Compras
+        </h4>
+        <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
             <a href="{% url 'purchase_create' %}" class="btn btn-primary">
                 <span class="material-icons">add</span> Nueva Compra
             </a>

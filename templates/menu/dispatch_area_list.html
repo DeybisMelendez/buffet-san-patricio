@@ -2,29 +2,34 @@
 {% load humanize %}
 {% block title %}Área de despacho{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">local_shipping</i> Área de despacho        </h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">local_shipping</i> Área de despacho</h1>
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h5 class="mb-0">Lista de Áreas</h5>
                 <a href="{% url 'dispatch_area_create' %}"
                    class="btn btn-primary btn-sm"><i class="material-icons">add</i> Nueva Área</a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-striped table-hover">
+                    <table class="table table-striped table-hover align-middle">
                         <thead>
                             <tr>
                                 <th>Nombre</th>
-                                <th class="text-end">Productos</th>
+                                <th class="text-end d-none d-md-table-cell">Productos</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for area in areas %}
                                 <tr>
-                                    <td>{{ area.name }}</td>
-                                    <td class="text-end">{{ area.product_set.count|intcomma }}</td>
+                                    <td>
+                                        {{ area.name }}
+                                        <div class="small text-body-secondary d-md-none">
+                                            {{ area.product_set.count|intcomma }} producto{{ area.product_set.count|pluralize:"s" }}
+                                        </div>
+                                    </td>
+                                    <td class="text-end d-none d-md-table-cell">{{ area.product_set.count|intcomma }}</td>
                                     <td>
                                         <div class="btn-group" role="group">
                                             <a href="{% url 'dispatch_area_edit' area.id %}"

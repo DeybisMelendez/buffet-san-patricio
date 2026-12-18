@@ -32,6 +32,10 @@
               rel="stylesheet">
         <!-- Dark Mode CSS -->
         <link href="{% static 'css/dark-mode.css' %}" rel="stylesheet">
+        <!-- Navbar CSS -->
+        <link href="{% static 'css/navbar.css' %}" rel="stylesheet">
+        <!-- Ajustes móviles compartidos -->
+        <link href="{% static 'css/mobile.css' %}" rel="stylesheet">
         <!-- CSS adicional por template -->
         {% block extra_css %}{% endblock %}
         <!-- Prevent FOUC (Flash of Unstyled Content) -->
@@ -67,7 +71,7 @@
             {% include "includes/_billing_notice_modal.html" %}
         {% endif %}
         <!-- Contenido dinámico -->
-        <main class="py-4 flex-grow-1 bg-body-tertiary">
+        <main class="py-3 py-md-4 flex-grow-1 bg-body-tertiary">
             <div class="container">
                 {% block body %}{% endblock %}
             </div>

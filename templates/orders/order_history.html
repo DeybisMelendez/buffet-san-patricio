@@ -2,37 +2,40 @@
 {% load humanize %}
 {% block title %}Historial de Comandas{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">history</i> Historial de Comandas</h1>
-        <div class="d-flex justify-content-center align-items-center gap-2 mb-4">
-            <a href="?days_ago={{ prev_days_ago }}" class="btn btn-outline-primary">
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">history</i> Historial de Comandas</h1>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3 mb-md-4">
+            <a href="?days_ago={{ prev_days_ago }}"
+               class="btn btn-outline-primary"
+               aria-label="Día anterior">
                 <i class="material-icons" style="font-size: 1rem;">chevron_left</i>
-                Día anterior
+                <span class="d-none d-sm-inline">Día anterior</span>
             </a>
-            <span class="btn btn-outline-secondary" style="background-color: transparent; border-color: transparent; cursor: default;">
-                <strong>{{ target_date|date:"d/m/Y" }}</strong>
-            </span>
+            <span class="fw-bold text-nowrap">{{ target_date|date:"d/m/Y" }}</span>
             {% if days_ago > 0 %}
-                <a href="?days_ago={{ next_days_ago }}" class="btn btn-outline-primary">
-                    Día siguiente
+                <a href="?days_ago={{ next_days_ago }}"
+                   class="btn btn-outline-primary"
+                   aria-label="Día siguiente">
+                    <span class="d-none d-sm-inline">Día siguiente</span>
                     <i class="material-icons" style="font-size: 1rem;">chevron_right</i>
                 </a>
             {% else %}
-                <span class="btn btn-outline-secondary" style="opacity: 0.5; cursor: not-allowed;">
-                    Día siguiente
+                <span class="btn btn-outline-secondary disabled"
+                      aria-label="Día siguiente">
+                    <span class="d-none d-sm-inline">Día siguiente</span>
                     <i class="material-icons" style="font-size: 1rem;">chevron_right</i>
                 </span>
             {% endif %}
         </div>
         {% if orders %}
             <div class="table-responsive">
-                <table class="table table-striped table-hover">
+                <table class="table table-striped table-hover align-middle">
                     <thead>
                         <tr>
                             <th>Comanda</th>
-                            <th>Mesa</th>
-                            <th class="text-center">Hora</th>
-                            <th>Estado</th>
+                            <th class="d-none d-md-table-cell">Mesa</th>
+                            <th class="text-center d-none d-md-table-cell">Hora</th>
+                            <th class="d-none d-md-table-cell">Estado</th>
                             <th class="text-end">Total</th>
                             <th>Acciones</th>
                         </tr>
@@ -40,12 +43,17 @@
                     <tbody>
                         {% for order in orders %}
                             <tr>
-                                <td>{{ order.id }}</td>
-                                <td>{{ order.table.name }}</td>
-                                <td class="text-center">{{ order.created_at|date:"H:i" }}</td>
-                                <td>{{ order.get_status_display }}</td>
-                                <td class="text-end">C$ {{ order.get_total|floatformat:2|intcomma }}</td>
                                 <td>
+                                    {{ order.id }}
+                                    <div class="small text-body-secondary d-md-none">
+                                        Mesa {{ order.table.name }} · {{ order.created_at|date:"H:i" }} · {{ order.get_status_display }}
+                                    </div>
+                                </td>
+                                <td class="d-none d-md-table-cell">{{ order.table.name }}</td>
+                                <td class="text-center d-none d-md-table-cell">{{ order.created_at|date:"H:i" }}</td>
+                                <td class="d-none d-md-table-cell">{{ order.get_status_display }}</td>
+                                <td class="text-end text-nowrap">C$ {{ order.get_total|floatformat:2|intcomma }}</td>
+                                <td class="text-nowrap">
                                     <a href="{% url 'order_detail' order.id %}" class="btn btn-outline-primary btn-sm">Ver detalle</a>
                                 </td>
                             </tr>

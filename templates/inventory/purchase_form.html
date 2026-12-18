@@ -2,14 +2,12 @@
 {% load static %}
 {% block title %}Nueva Compra de Ingredientes{% endblock %}
 {% block body %}
-    <div class="container-fluid py-3">
-        <div class="row mb-3">
-            <div class="col">
-                <h4 class="mb-0">
-                    <span class="material-icons">shopping_cart</span> Nueva Compra de Ingredientes
-                </h4>
-            </div>
-            <div class="col-auto d-flex gap-2">
+    <div>
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-2 mb-3">
+            <h4 class="mb-0">
+                <span class="material-icons">shopping_cart</span> Nueva Compra de Ingredientes
+            </h4>
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-lg-grow-0">
                 <a href="{% url 'purchase_list' %}" class="btn btn-secondary">
                     <span class="material-icons">arrow_back</span> Volver
                 </a>
@@ -30,7 +28,7 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label for="supplier" class="form-label">Proveedor *</label>
                             <div class="input-group">
                                 <select name="supplier" id="supplier" class="form-select" required>
@@ -46,21 +44,21 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-12 col-sm-6 col-md-3">
                             <label for="warehouse" class="form-label">Bodega *</label>
                             <select name="warehouse" id="warehouse" class="form-select" required>
                                 <option value="">Seleccione una bodega...</option>
                                 {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-12 col-sm-6 col-md-3">
                             <label for="purchase_type" class="form-label">Tipo de Compra</label>
                             <select name="purchase_type" id="purchase_type" class="form-select">
                                 <option value="CASH">Contado</option>
                                 <option value="CREDIT">Crédito</option>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-12 col-sm-6 col-md-3">
                             <label for="order_date" class="form-label">Fecha</label>
                             <input type="date"
                                    name="order_date"
@@ -68,7 +66,7 @@
                                    class="form-control"
                                    value="">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-12 col-sm-6 col-md-2">
                             <label for="reference_number" class="form-label">Referencia</label>
                             <input type="text"
                                    name="reference_number"
@@ -166,9 +164,9 @@
                     </div>
                 </div>
             </div>
-            <div class="d-flex justify-content-end mt-3 mb-4">
+            <div class="d-grid d-lg-none mt-3 mb-4">
                 <button type="submit"
-                        class="btn btn-primary d-lg-none"
+                        class="btn btn-primary btn-lg"
                         id="btn-submit-mobile"
                         disabled>
                     <span class="material-icons">save</span> Registrar Compra

@@ -3,7 +3,7 @@
 {% load billing_tags %}
 {% block title %}Generar Factura Mensual{% endblock %}
 {% block body %}
-    <div class="container py-4">
+    <div>
         <div class="row justify-content-center">
             <div class="col-12 col-md-10 col-lg-8">
                 <div class="card">
@@ -41,7 +41,7 @@
                                 <thead class="table-light">
                                     <tr>
                                         <th>Concepto</th>
-                                        <th>Sistema</th>
+                                        <th class="d-none d-sm-table-cell">Sistema</th>
                                         <th class="text-end">Monto Mensual</th>
                                     </tr>
                                 </thead>
@@ -50,9 +50,10 @@
                                         <td>
                                             <strong>{{ issuer.service_description|default:"Mantenimiento" }}</strong>
                                             <div class="small text-body-secondary">Periodo del {{ period_start|date_long }} al {{ period_end|date_long }}</div>
+                                            <div class="small text-body-secondary d-sm-none">Sistema: {{ issuer.system_name|default:"—" }}</div>
                                         </td>
-                                        <td>{{ issuer.system_name|default:"—" }}</td>
-                                        <td class="text-end">{{ issuer.monthly_amount|currency:issuer.currency_code }}</td>
+                                        <td class="d-none d-sm-table-cell">{{ issuer.system_name|default:"—" }}</td>
+                                        <td class="text-end text-nowrap">{{ issuer.monthly_amount|currency:issuer.currency_code }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -66,7 +67,7 @@
                                 para este periodo. No se generará otra.
                             </div>
                         {% endif %}
-                        <div class="d-flex justify-content-end gap-2">
+                        <div class="d-grid d-sm-flex justify-content-sm-end gap-2">
                             <a href="{% url 'server_invoice_list' %}" class="btn btn-secondary">Cancelar</a>
                             {% if not existing_invoice %}
                                 <form method="post">

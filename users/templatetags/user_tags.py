@@ -217,3 +217,16 @@ def filter_get_item(dictionary, key):
     if dictionary is None:
         return {}
     return dictionary.get(key, {})
+
+
+@register.filter(name="starts_with")
+def filter_starts_with(path, prefixes):
+    """
+    Devuelve True si el path empieza con alguna de las rutas indicadas
+    (separadas por comas). Se usa para marcar la sección activa del navbar.
+    """
+    return any(
+        str(path).startswith(prefix.strip())
+        for prefix in str(prefixes).split(",")
+        if prefix.strip()
+    )

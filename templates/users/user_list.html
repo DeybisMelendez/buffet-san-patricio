@@ -2,22 +2,22 @@
 {% load user_tags %}
 {% block title %}Gestión de Usuarios{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">group</i> Gestión de Usuarios        </h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">group</i> Gestión de Usuarios</h1>
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h5 class="mb-0">Lista de Usuarios</h5>
                 <a href="{% url 'user_create' %}"
                    class="btn btn-primary btn-sm"><i class="material-icons">add</i> Nuevo Usuario</a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-striped table-hover">
+                    <table class="table table-striped table-hover align-middle">
                         <thead>
                             <tr>
                                 <th>Usuario</th>
-                                <th>Nombre Completo</th>
-                                <th>Grupos</th>
+                                <th class="d-none d-md-table-cell">Nombre Completo</th>
+                                <th class="d-none d-md-table-cell">Grupos</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
@@ -26,9 +26,13 @@
                                 <tr>
                                     <td>
                                         <strong>{{ u.username }}</strong>
+                                        <div class="small text-body-secondary d-md-none">
+                                            {{ u.first_name }} {{ u.last_name }}
+                                            {% for group in u.groups.all %}· {{ group.name }}{% empty %}· Sin grupo{% endfor %}
+                                        </div>
                                     </td>
-                                    <td>{{ u.first_name }} {{ u.last_name }}</td>
-                                    <td>
+                                    <td class="d-none d-md-table-cell">{{ u.first_name }} {{ u.last_name }}</td>
+                                    <td class="d-none d-md-table-cell">
                                         {% for group in u.groups.all %}
                                             <span class="badge bg-secondary">{{ group.name }}</span>
                                         {% empty %}

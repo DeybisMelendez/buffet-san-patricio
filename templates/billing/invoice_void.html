@@ -3,7 +3,7 @@
 {% load billing_tags %}
 {% block title %}Anular Factura{% endblock %}
 {% block body %}
-    <div class="container py-4">
+    <div>
         <div class="row justify-content-center">
             <div class="col-12 col-md-9 col-lg-7">
                 <div class="card border-warning">
@@ -29,7 +29,7 @@
                             <label for="{{ form.reason.id_for_label }}" class="form-label">Motivo de la anulación *</label>
                             {{ form.reason }}
                             {% for error in form.reason.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                            <div class="d-flex justify-content-end gap-2 mt-3">
+                            <div class="d-grid d-sm-flex justify-content-sm-end gap-2 mt-3">
                                 <a href="{% url 'server_invoice_detail' invoice.number %}"
                                    class="btn btn-secondary">Cancelar</a>
                                 <button type="submit" class="btn btn-warning">

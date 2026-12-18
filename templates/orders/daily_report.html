@@ -112,6 +112,42 @@
                     {% include "orders/_daily_report_entries.html" with block="expense" title="Gastos" entries=expenses concepts=expense_concepts add_label="Agregar gasto" total=expenses_total %}
                     {% include "orders/_daily_report_entries.html" with block="credit" title="Créditos y pedidos (PedidoYa)" entries=credits concepts=credit_concepts add_label="Agregar crédito o pedido" total=credits_total %}
                     {% include "orders/_daily_report_entries.html" with block="payment" title="Pagos (salarios)" entries=payments concepts=payment_concepts add_label="Agregar pago" total=payments_total %}
+
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h2 class="h5 mb-0">Comentarios y saldos</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-2 mb-1 d-none d-md-flex">
+                                <div class="col-md-5">
+                                    <label class="form-label mb-0 small text-body-secondary">Ingrediente</label>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label mb-0 small text-body-secondary">Comentario (opcional)</label>
+                                </div>
+                                <div class="col">
+                                    <label class="form-label mb-0 small text-body-secondary">Saldo</label>
+                                </div>
+                                <div class="col-auto" style="width: 3rem;"></div>
+                            </div>
+                            <div data-balance-rows>
+                                {% for balance in balances %}
+                                    {% include "orders/_daily_report_balance_row.html" with balance=balance %}
+                                {% endfor %}
+                                {% include "orders/_daily_report_balance_row.html" %}
+                            </div>
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-lg w-100"
+                                    data-add-balance>
+                                <span class="material-icons">add</span>
+                                Agregar saldo
+                            </button>
+                            <p class="small text-body-secondary mt-2 mb-0 d-none" data-balance-totals></p>
+                            <template data-balance-template>
+                                {% include "orders/_daily_report_balance_row.html" %}
+                            </template>
+                        </div>
+                    </div>
                     <button type="submit" class="btn btn-primary btn-lg w-100 d-lg-none mb-3">
                         <span class="material-icons">save</span>
                         Guardar reporte
@@ -220,6 +256,10 @@
     {{ expense_concepts|json_script:"concepts-expense" }}
     {{ credit_concepts|json_script:"concepts-credit" }}
     {{ payment_concepts|json_script:"concepts-payment" }}
+
+    <datalist id="balance-comment-list">
+        {% for suggestion in comment_suggestions %}<option value="{{ suggestion }}">{% endfor %}
+    </datalist>
 
     <div class="modal fade"
          id="conceptModal"
@@ -627,11 +667,29 @@
             function openAmountModal(input) {
                 currentAmountInput = input;
 
+                var isQuantity = input.classList.contains('balance-quantity-input');
                 var block = input.closest('[data-entry-block]');
                 var title = block ? block.dataset.blockTitle : '';
                 var conceptText = 'Resumen del día';
+                var modalInput = document.getElementById('amountModalInput');
+                modalInput.placeholder = isQuantity ? 'Cantidad' : 'Monto C$';
 
-                if (block) {
+                if (isQuantity) {
+                    var balanceRow = input.closest('[data-balance-row]');
+                    var ingredientInput = balanceRow ? balanceRow.querySelector('[name="balance_ingredient"]') : null;
+                    var commentInput = balanceRow ? balanceRow.querySelector('[name="balance_comment"]') : null;
+                    var balanceIngredient = ingredientInput ? ingredientInput.value.trim() : '';
+                    var balanceComment = commentInput ? commentInput.value.trim() : '';
+                    document.getElementById('amountModalLabel').textContent =
+                        'Cantidad - Saldo';
+                    if (balanceIngredient) {
+                        conceptText = balanceComment
+                            ? 'Ingrediente: ' + balanceIngredient + ' - ' + balanceComment
+                            : 'Ingrediente: ' + balanceIngredient;
+                    } else {
+                        conceptText = 'Saldo';
+                    }
+                } else if (block) {
                     var row = input.closest('[data-entry-row]');
                     var hidden = row ? row.querySelector('[data-concept-value]') : null;
                     var concept = hidden ? hidden.value.trim() : '';
@@ -647,7 +705,6 @@
                 document.getElementById('amountModalConcept').textContent = conceptText;
 
                 var current = parseFloat(input.value) || 0;
-                var modalInput = document.getElementById('amountModalInput');
                 modalInput.value = current > 0 ? formatAmountValue(current) : '';
 
                 amountUserTyped = false;
@@ -665,14 +722,17 @@
                 var raw = document.getElementById('amountModalInput').value;
                 var amount = parseFloat(raw);
                 var isSummary = currentAmountInput.classList.contains('summary-amount-input');
-                if (raw === '' || isNaN(amount) || (!isSummary && amount <= 0)) {
-                    alert(isSummary
-                        ? 'Ingresa un monto válido.'
-                        : 'Ingresa un monto mayor a cero.');
+                var isQuantity = currentAmountInput.classList.contains('balance-quantity-input');
+                if (raw === '' || isNaN(amount) || (!isSummary && !isQuantity && amount <= 0)) {
+                    alert(isQuantity
+                        ? 'Ingresa una cantidad válida.'
+                        : (isSummary ? 'Ingresa un monto válido.' : 'Ingresa un monto mayor a cero.'));
                     return;
                 }
 
-                currentAmountInput.value = amount.toFixed(2);
+                currentAmountInput.value = isQuantity
+                    ? String(Math.round(amount * 100) / 100)
+                    : amount.toFixed(2);
                 updateTotals();
                 if (amountModalInstance) {
                     amountModalInstance.hide();
@@ -720,6 +780,61 @@
                 setSummary('deliver', deliver);
                 setSummary('total', total);
                 setSummary('difference', total - deliver);
+                updateBalanceTotals();
+            }
+
+            function formatQuantity(value) {
+                var num = Math.round((Number(value) || 0) * 100) / 100;
+                return num.toLocaleString('es-NI', { maximumFractionDigits: 2 });
+            }
+
+            function updateBalanceTotals() {
+                var groups = [];
+                var indexByIngredient = {};
+
+                form.querySelectorAll('[data-balance-row]').forEach(function(row) {
+                    var ingredientInput = row.querySelector('[name="balance_ingredient"]');
+                    var quantityInput = row.querySelector('[name="balance_quantity"]');
+                    var ingredient = ingredientInput ? ingredientInput.value.trim() : '';
+                    if (!ingredient) return;
+
+                    if (!(ingredient in indexByIngredient)) {
+                        indexByIngredient[ingredient] = groups.length;
+                        groups.push({ ingredient: ingredient, count: 0, total: 0 });
+                    }
+                    var group = groups[indexByIngredient[ingredient]];
+                    group.count += 1;
+                    group.total += quantityInput ? parseFloat(quantityInput.value) || 0 : 0;
+                });
+
+                var parts = [];
+                groups.forEach(function(group) {
+                    if (group.count > 1) {
+                        parts.push(group.ingredient + ': ' + formatQuantity(group.total));
+                    }
+                });
+
+                var totalsEl = form.querySelector('[data-balance-totals]');
+                if (!totalsEl) return;
+                if (parts.length) {
+                    totalsEl.textContent = 'Totales por ingrediente: ' + parts.join(' · ');
+                    totalsEl.classList.remove('d-none');
+                } else {
+                    totalsEl.textContent = '';
+                    totalsEl.classList.add('d-none');
+                }
+            }
+
+            var balanceRows = form.querySelector('[data-balance-rows]');
+            var balanceTemplate = form.querySelector('[data-balance-template]');
+            var addBalanceButton = form.querySelector('[data-add-balance]');
+            if (addBalanceButton && balanceTemplate && balanceRows) {
+                addBalanceButton.addEventListener('click', function() {
+                    balanceRows.appendChild(balanceTemplate.content.cloneNode(true));
+                    var newRow = balanceRows.lastElementChild;
+                    var ingredientInput = newRow.querySelector('[name="balance_ingredient"]');
+                    if (ingredientInput) ingredientInput.focus();
+                });
             }
 
             form.querySelectorAll('[data-entry-block]').forEach(function(block) {
@@ -745,6 +860,14 @@
             });
 
             form.addEventListener('click', function(event) {
+                var removeBalance = event.target.closest('[data-remove-balance]');
+                if (removeBalance) {
+                    event.preventDefault();
+                    removeBalance.closest('[data-balance-row]').remove();
+                    updateTotals();
+                    return;
+                }
+
                 var conceptButton = event.target.closest('[data-concept-display]');
                 if (conceptButton) {
                     event.preventDefault();
@@ -752,7 +875,7 @@
                     return;
                 }
 
-                var amountInput = event.target.closest('.amount-input, .summary-amount-input');
+                var amountInput = event.target.closest('.amount-input, .summary-amount-input, .balance-quantity-input');
                 if (!amountInput) return;
                 event.preventDefault();
                 openAmountModal(amountInput);

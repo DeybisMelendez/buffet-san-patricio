@@ -549,6 +549,32 @@ class DailyReportEntry(models.Model):
         return f"{self.get_entry_type_display()}: {self.concept} - C${self.amount}"
 
 
+class DailyReportBalance(models.Model):
+    """Fila de saldo (cantidad restante) de un ingrediente del reporte diario."""
+
+    report = models.ForeignKey(
+        DailyReport, on_delete=models.CASCADE, related_name="balances"
+    )
+    ingredient = models.CharField(max_length=255, verbose_name="Ingrediente")
+    comment = models.CharField(
+        max_length=255, blank=True, default="", verbose_name="Comentario"
+    )
+    quantity = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, verbose_name="Saldo"
+    )
+
+    class Meta:
+        verbose_name = "Saldo del Reporte Diario"
+        verbose_name_plural = "Saldos del Reporte Diario"
+        ordering = ["id"]
+
+    def __str__(self):
+        label = (
+            f"{self.ingredient} - {self.comment}" if self.comment else self.ingredient
+        )
+        return f"{label}: {self.quantity}"
+
+
 # ==========================
 # 🛒 COMPRAS DE INGREDIENTES
 # ==========================

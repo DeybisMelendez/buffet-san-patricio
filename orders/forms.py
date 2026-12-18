@@ -10,9 +10,9 @@ class ProductIngredientForm(forms.ModelForm):
         model = ProductIngredient
         fields = ["ingredient", "quantity"]
         widgets = {
-            "ingredient": forms.Select(attrs={"class": "form__control"}),
+            "ingredient": forms.Select(attrs={"class": "form-select"}),
             "quantity": forms.NumberInput(
-                attrs={"class": "form__control", "step": "0.01", "min": "0"}
+                attrs={"class": "form-control", "step": "0.01", "min": "0"}
             ),
         }
 
@@ -56,7 +56,7 @@ class TableForm(forms.ModelForm):
         fields = ["name"]
         widgets = {
             "name": forms.TextInput(
-                attrs={"class": "form__control", "placeholder": "Nombre de la mesa"}
+                attrs={"class": "form-control", "placeholder": "Nombre de la mesa"}
             ),
         }
 

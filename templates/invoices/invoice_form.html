@@ -2,8 +2,8 @@
 {% load humanize %}
 {% block title %}Facturar Mesa {{ table.name }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">Facturar Mesa {{ table.name }}</h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">Facturar Mesa {{ table.name }}</h1>
         <div class="card mb-4">
             <div class="card-header">
                 <h5 class="mb-0">Resumen de Consumo</h5>
@@ -13,26 +13,32 @@
                     <table class="table table-striped">
                         <thead>
                             <tr>
-                                <th>Cantidad</th>
+                                <th class="d-none d-md-table-cell">Cantidad</th>
                                 <th>Producto</th>
-                                <th class="text-end">P. Unitario</th>
+                                <th class="text-end d-none d-md-table-cell">P. Unitario</th>
                                 <th class="text-end">Total</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in items %}
                                 <tr>
-                                    <td>{{ item.quantity }}</td>
-                                    <td>{{ item.product.name }}</td>
-                                    <td class="text-end">C$ {{ item.unit_price|floatformat:2|intcomma }}</td>
-                                    <td class="text-end">C$ {{ item.total|floatformat:2|intcomma }}</td>
+                                    <td class="d-none d-md-table-cell">{{ item.quantity }}</td>
+                                    <td>
+                                        {{ item.product.name }}
+                                        <div class="small text-body-secondary d-md-none">
+                                            {{ item.quantity }} × C$ {{ item.unit_price|floatformat:2|intcomma }}
+                                        </div>
+                                    </td>
+                                    <td class="text-end d-none d-md-table-cell">C$ {{ item.unit_price|floatformat:2|intcomma }}</td>
+                                    <td class="text-end text-nowrap">C$ {{ item.total|floatformat:2|intcomma }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
                         <tfoot>
                             <tr class="table-secondary">
-                                <th colspan="3" class="text-end">TOTAL:</th>
-                                <th class="text-end">C$ {{ total|floatformat:2|intcomma }}</th>
+                                <th colspan="1" class="text-end d-md-none">TOTAL:</th>
+                                <th colspan="3" class="text-end d-none d-md-table-cell">TOTAL:</th>
+                                <th class="text-end text-nowrap">C$ {{ total|floatformat:2|intcomma }}</th>
                             </tr>
                         </tfoot>
                     </table>
@@ -90,7 +96,7 @@
                         <i class="material-icons me-1">warning</i>
                         <span id="amount-warning-text"></span>
                     </div>
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-grid d-sm-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-success" data-submit-credit>
                             <i class="material-icons">save</i>
                             <span>Guardar como Credito</span>
@@ -130,7 +136,7 @@
                                   rows="2"
                                   placeholder="Agregar nota sobre la factura..."></textarea>
                     </div>
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-grid d-sm-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="material-icons">save</i> Guardar como Credito
                         </button>

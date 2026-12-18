@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">{{ title }}        </h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">{{ title }}        </h1>
         <div class="card">
             <div class="card-body">
                 <form method="post">
@@ -17,7 +17,7 @@
                                class="form-control"
                                placeholder="Ej: Bebidas, Comidas, Postres">
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-primary"><i class="material-icons">save</i> Guardar Categoría</button>
                         <a href="{% url 'category_list' %}" class="btn btn-secondary"><i class="material-icons">arrow_back</i> Cancelar</a>
                     </div>

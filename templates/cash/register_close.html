@@ -2,8 +2,8 @@
 {% load humanize %}
 {% block title %}Cerrar Turno #{{ register.id }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">Cerrar Turno de Caja</h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">Cerrar Turno de Caja</h1>
         <div class="row">
             <div class="col-md-6">
                 <div class="card mb-4">
@@ -144,15 +144,15 @@
             <div class="card-body">
                 <form method="post">
                     {% csrf_token %}
-                    <div class="row mb-3">
-                        <div class="col-md-6">
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
                             <div class="p-3 border rounded text-center bg-light">
                                 <small class="text-muted">Efectivo Esperado en Caja</small>
                                 <h3 class="mb-0 text-success">C$ {{ expected|floatformat:2|intcomma }}</h3>
                                 <small class="text-muted">(Apertura + Ventas en Efectivo)</small>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-12 col-md-6">
                             <label for="closing_amount" class="form-label">
                                 <strong>Efectivo Real en Caja (C$)</strong>
                             </label>
@@ -175,7 +175,7 @@
                                   rows="3"
                                   placeholder="Notas adicionales sobre el turno, ventas del dia, incidentes, etc."></textarea>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-danger btn-lg">
                             <i class="material-icons">lock</i> Confirmar Cierre de Turno
                         </button>

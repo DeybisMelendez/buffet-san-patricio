@@ -1,0 +1,46 @@
+{% load l10n %}
+<div class="row g-2 align-items-center mb-2" data-balance-row>
+    <div class="col-12 col-md-5">
+        <select name="balance_ingredient"
+                class="form-select daily-control"
+                aria-label="Ingrediente">
+            <option value="">Seleccionar ingrediente...</option>
+            {% if balance and balance.ingredient and balance.ingredient not in ingredients %}
+                <option value="{{ balance.ingredient }}" selected>{{ balance.ingredient }}</option>
+            {% endif %}
+            {% for ingredient in ingredients %}
+                <option value="{{ ingredient }}"{% if balance and balance.ingredient == ingredient %} selected{% endif %}>{{ ingredient }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-12 col-md-4">
+        <input type="text"
+               name="balance_comment"
+               class="form-control daily-control"
+               value="{% if balance %}{{ balance.comment }}{% endif %}"
+               list="balance-comment-list"
+               placeholder="Ej. crudo, asado, rostizado"
+               maxlength="255"
+               autocomplete="off"
+               aria-label="Comentario">
+    </div>
+    <div class="col">
+        <input type="text"
+               name="balance_quantity"
+               class="form-control daily-control text-end fw-semibold balance-quantity-input"
+               value="{% if balance %}{{ balance.quantity|unlocalize }}{% endif %}"
+               placeholder="0"
+               readonly
+               inputmode="none"
+               autocomplete="off"
+               aria-label="Saldo">
+    </div>
+    <div class="col-auto">
+        <button type="button"
+                class="btn btn-outline-danger daily-icon-btn"
+                data-remove-balance
+                aria-label="Eliminar fila">
+            <span class="material-icons">delete</span>
+        </button>
+    </div>
+</div>

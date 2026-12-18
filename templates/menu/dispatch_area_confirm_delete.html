@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% block title %}Eliminar Área de Despacho{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">delete</i> Eliminar Área de Despacho        </h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">delete</i> Eliminar Área de Despacho        </h1>
         <div class="card">
             <div class="card-body">
                 {% if products_using_area > 0 %}
@@ -19,7 +19,7 @@
                 {% endif %}
                 <form method="post">
                     {% csrf_token %}
-                    <div class="mb-3">
+                    <div class="mb-3 d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-danger"><i class="material-icons">delete</i> Sí, eliminar área</button>
                         <a href="{% url 'dispatch_area_list' %}"
                            class="btn btn-secondary"><i class="material-icons">arrow_back</i> Cancelar</a>

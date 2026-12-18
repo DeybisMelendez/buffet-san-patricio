@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">
             <i class="material-icons">warehouse</i> {{ title }}
         </h1>
         <div class="card">
@@ -19,7 +19,7 @@
                                class="form-control"
                                placeholder="Ej: Bodega Principal">
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="material-icons">save</i> Guardar
                         </button>

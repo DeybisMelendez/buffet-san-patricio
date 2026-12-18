@@ -205,6 +205,26 @@
                 </tfoot>
             </table>
 
+            {% if balance_print_rows %}
+                <div class="section-title">Comentarios y saldos</div>
+                <table class="entries-table">
+                    <thead>
+                        <tr>
+                            <th>Ingrediente / Comentario</th>
+                            <th>Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in balance_print_rows %}
+                            <tr{% if row.is_total %} class="fw-bold"{% endif %}>
+                                <td>{{ row.comment }}</td>
+                                <td>{{ row.quantity|floatformat:"-2"|intcomma }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
             <div class="section-title">Gastos</div>
             <table class="entries-table">
                 <thead>

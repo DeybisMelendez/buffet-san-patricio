@@ -5,14 +5,25 @@
 <style>
 .gridjs-wrapper { box-shadow: none; }
 .gridjs-table { width: 100%; }
+
+@media (max-width: 767.98px) {
+    #conversions .gridjs-th:nth-child(4),
+    #conversions .gridjs-td:nth-child(4),
+    #conversions .gridjs-th:nth-child(5),
+    #conversions .gridjs-td:nth-child(5),
+    #conversions .gridjs-th:nth-child(7),
+    #conversions .gridjs-td:nth-child(7),
+    #conversions .gridjs-th:nth-child(8),
+    #conversions .gridjs-td:nth-child(8) {
+        display: none;
+    }
+}
 </style>
 {% endblock %}
 {% block body %}
-<div class="container-fluid py-3">
-    <div class="row mb-3">
-        <div class="col">
-            <h2 class="mb-0"><i class="material-icons">history</i> Historial de Conversiones</h2>
-        </div>
+<div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h3 mb-0"><i class="material-icons">history</i> Historial de Conversiones</h2>
     </div>
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -35,7 +46,7 @@
                                {% if search %}value="{{ search }}"{% endif %} class="form-control">
                     </div>
                 </div>
-                <div class="mt-2">
+                <div class="mt-2 d-grid d-sm-block">
                     <button type="submit" class="btn btn-secondary btn-sm">
                         <i class="material-icons">search</i> Filtrar
                     </button>

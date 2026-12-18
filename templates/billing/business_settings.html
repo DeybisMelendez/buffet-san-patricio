@@ -2,9 +2,9 @@
 {% load static %}
 {% block title %}Información del Negocio{% endblock %}
 {% block body %}
-    <div class="container-fluid py-3">
-        <div class="row mb-3">
-            <div class="col">
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
                 <h4 class="mb-0">
                     <span class="material-icons">storefront</span> Información del Negocio
                 </h4>
@@ -12,7 +12,7 @@
                     Estos datos aparecen en las comandas, los tickets de factura y los arqueos de caja.
                 </small>
             </div>
-            <div class="col-auto">
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
                 <a href="{% url 'server_dashboard' %}" class="btn btn-secondary">
                     <span class="material-icons">arrow_back</span> Volver
                 </a>
@@ -83,7 +83,7 @@
                                 Si no carga un logotipo, se usará el logo predeterminado del sistema.
                             </p>
                         </div>
-                        <div class="card-footer text-end">
+                        <div class="card-footer d-grid d-sm-flex justify-content-sm-end">
                             <button type="submit" class="btn btn-primary">
                                 <span class="material-icons">save</span> Guardar
                             </button>

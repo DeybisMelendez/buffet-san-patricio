@@ -2,9 +2,9 @@
 {% load static %}
 {% block title %}Emisor, Cliente y Cobro Mensual{% endblock %}
 {% block body %}
-    <div class="container-fluid py-3">
-        <div class="row mb-3">
-            <div class="col">
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
                 <h4 class="mb-0">
                     <span class="material-icons">account_balance</span> Emisor, Cliente y Cobro Mensual
                 </h4>
@@ -13,7 +13,7 @@
                     factura y las cuentas donde recibir los pagos.
                 </small>
             </div>
-            <div class="col-auto">
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
                 <a href="{% url 'server_dashboard' %}" class="btn btn-secondary">
                     <span class="material-icons">arrow_back</span> Volver
                 </a>
@@ -158,7 +158,7 @@
                             {% endif %}
                             {{ form.logo }}
                         </div>
-                        <div class="card-footer text-end">
+                        <div class="card-footer d-grid d-sm-flex justify-content-sm-end">
                             <button type="submit" class="btn btn-primary">
                                 <span class="material-icons">save</span> Guardar
                             </button>
@@ -169,7 +169,7 @@
             <!-- Cuentas bancarias -->
             <div class="col-12 col-lg-5">
                 <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <h5 class="mb-0">Cuentas Bancarias</h5>
                         <a href="{% url 'server_bank_account_create' %}"
                            class="btn btn-sm btn-primary">
@@ -181,8 +181,8 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>Banco</th>
-                                    <th>Titular</th>
-                                    <th>Cuenta</th>
+                                    <th class="d-none d-md-table-cell">Titular</th>
+                                    <th class="d-none d-md-table-cell">Cuenta</th>
                                     <th class="text-center">Acciones</th>
                                 </tr>
                             </thead>
@@ -192,10 +192,13 @@
                                         <td>
                                             {{ account.bank_name }}
                                             {% if not account.is_active %}<span class="badge bg-secondary">Inactiva</span>{% endif %}
+                                            <div class="small text-body-secondary d-md-none">
+                                                {{ account.account_holder }} · <span class="font-monospace">{{ account.account_number }}</span>
+                                            </div>
                                         </td>
-                                        <td>{{ account.account_holder }}</td>
-                                        <td class="font-monospace">{{ account.account_number }}</td>
-                                        <td class="text-center">
+                                        <td class="d-none d-md-table-cell">{{ account.account_holder }}</td>
+                                        <td class="font-monospace d-none d-md-table-cell">{{ account.account_number }}</td>
+                                        <td class="text-center text-nowrap">
                                             <div class="btn-group btn-group-sm" role="group">
                                                 <a href="{% url 'server_bank_account_edit' account.id %}"
                                                    class="btn btn-secondary"

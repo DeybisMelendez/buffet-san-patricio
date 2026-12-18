@@ -2,15 +2,13 @@
 {% load static %}
 {% block title %}{% if supplier %}Editar{% else %}Nuevo{% endif %} Proveedor{% endblock %}
 {% block body %}
-<div class="container-fluid py-3">
-    <div class="row mb-3">
-        <div class="col">
-            <h4 class="mb-0">
-                <span class="material-icons">local_shipping</span>
-                {% if supplier %}Editar{% else %}Nuevo{% endif %} Proveedor
-            </h4>
-        </div>
-        <div class="col-auto">
+<div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="mb-0">
+            <span class="material-icons">local_shipping</span>
+            {% if supplier %}Editar{% else %}Nuevo{% endif %} Proveedor
+        </h4>
+        <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
             <a href="{% url 'supplier_list' %}" class="btn btn-secondary">
                 <span class="material-icons">arrow_back</span> Volver
             </a>
@@ -71,7 +69,7 @@
                     </div>
                 </div>
             </div>
-            <div class="card-footer text-end">
+            <div class="card-footer d-grid d-sm-flex justify-content-sm-end">
                 <button type="submit" class="btn btn-primary">
                     <span class="material-icons">save</span>
                     {% if supplier %}Actualizar{% else %}Crear{% endif %} Proveedor

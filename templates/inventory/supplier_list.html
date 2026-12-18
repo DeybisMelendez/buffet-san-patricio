@@ -2,14 +2,12 @@
 {% load static %}
 {% block title %}Lista de Proveedores{% endblock %}
 {% block body %}
-<div class="container-fluid py-3">
-    <div class="row mb-3">
-        <div class="col">
-            <h4 class="mb-0">
-                <span class="material-icons">local_shipping</span> Lista de Proveedores
-            </h4>
-        </div>
-        <div class="col-auto">
+<div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="mb-0">
+            <span class="material-icons">local_shipping</span> Lista de Proveedores
+        </h4>
+        <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
             <a href="{% url 'supplier_create' %}" class="btn btn-primary">
                 <span class="material-icons">add</span> Nuevo Proveedor
             </a>
@@ -23,9 +21,9 @@
                     <thead class="table-light">
                         <tr>
                             <th>Nombre</th>
-                            <th>Persona de Contacto</th>
-                            <th>Teléfono</th>
-                            <th>Correo</th>
+                            <th class="d-none d-md-table-cell">Persona de Contacto</th>
+                            <th class="d-none d-md-table-cell">Teléfono</th>
+                            <th class="d-none d-md-table-cell">Correo</th>
                             <th>Estado</th>
                             <th style="width: 150px;">Acciones</th>
                         </tr>
@@ -33,10 +31,15 @@
                     <tbody>
                         {% for supplier in suppliers %}
                             <tr>
-                                <td>{{ supplier.name }}</td>
-                                <td>{{ supplier.contact_name|default:"—" }}</td>
-                                <td>{{ supplier.phone|default:"—" }}</td>
-                                <td>{{ supplier.email|default:"—" }}</td>
+                                <td>
+                                    {{ supplier.name }}
+                                    <div class="small text-body-secondary d-md-none">
+                                        {{ supplier.contact_name|default:"—" }} · {{ supplier.phone|default:"—" }} · {{ supplier.email|default:"—" }}
+                                    </div>
+                                </td>
+                                <td class="d-none d-md-table-cell">{{ supplier.contact_name|default:"—" }}</td>
+                                <td class="d-none d-md-table-cell">{{ supplier.phone|default:"—" }}</td>
+                                <td class="d-none d-md-table-cell">{{ supplier.email|default:"—" }}</td>
                                 <td>
                                     {% if supplier.is_deleted %}
                                         <span class="badge bg-secondary">Eliminado</span>

@@ -2,8 +2,8 @@
 {% load humanize %}
 {% block title %}Conversor por Receta{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4">
+    <div>
+        <h1 class="h3 mb-3 mb-md-4">
             <span class="material-icons">menu_book</span> Conversor por Receta
         </h1>
         <p class="mb-4">
@@ -40,8 +40,8 @@
                     </div>
                     <div id="recipe-preview" class="mt-4" style="display: none;">
                         <h6>Vista Previa</h6>
-                        <div class="row">
-                            <div class="col-md-6">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
                                 <h6 class="text-danger">
                                     <span class="material-icons">arrow_downward</span> Entradas (Consumo)
                                 </h6>
@@ -56,7 +56,7 @@
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-12 col-md-6">
                                 <h6 class="text-success">
                                     <span class="material-icons">arrow_upward</span> Salidas (Procesado)
                                 </h6>
@@ -74,12 +74,12 @@
                         </div>
                     </div>
                 </div>
-                <div class="card-footer">
+                <div class="card-footer d-grid d-sm-flex gap-2">
                     <button type="submit" class="btn btn-success" id="btn-apply-recipe">
                         <span class="material-icons">check</span> Aplicar Conversión
                     </button>
                     <a href="{% url 'food_recipe_create' %}"
-                       class="btn btn-outline-primary ms-2">
+                       class="btn btn-outline-primary">
                         <span class="material-icons">add</span> Nueva Receta
                     </a>
                 </div>

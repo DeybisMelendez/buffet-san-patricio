@@ -2,15 +2,17 @@
 {% load humanize %}
 {% block title %}Facturas Pendientes de Cobro{% endblock %}
 {% block body %}
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="mb-0">
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 mb-md-4">
+            <h1 class="h3 mb-0">
                 <i class="material-icons text-warning me-2">schedule</i>
                 Facturas Pendientes de Cobro
             </h1>
-            <a href="{% url 'cash_register_list' %}" class="btn btn-secondary">
-                <i class="material-icons">arrow_back</i> Volver
-            </a>
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
+                <a href="{% url 'cash_register_list' %}" class="btn btn-secondary">
+                    <i class="material-icons">arrow_back</i> Volver
+                </a>
+            </div>
         </div>
         {% if invoices %}
             <div class="card mb-4 border-warning">
@@ -26,31 +28,37 @@
                             <thead>
                                 <tr>
                                     <th>Factura</th>
-                                    <th>Mesa</th>
-                                    <th>Mesero</th>
-                                    <th>Cajero</th>
+                                    <th class="d-none d-md-table-cell">Mesa</th>
+                                    <th class="d-none d-md-table-cell">Mesero</th>
+                                    <th class="d-none d-md-table-cell">Cajero</th>
                                     <th class="text-end">Total</th>
-                                    <th>Fecha</th>
+                                    <th class="d-none d-md-table-cell">Fecha</th>
                                     <th class="text-center">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for invoice in invoices %}
                                     <tr>
-                                        <td>#{{ invoice.invoice_number }}</td>
-                                        <td>{{ invoice.table.name|default:"-" }}</td>
-                                        <td>{{ invoice.user.username|default:"-" }}</td>
-                                        <td>{{ invoice.cashier.username|default:"-" }}</td>
-                                        <td class="text-end fw-bold">C$ {{ invoice.total|floatformat:2|intcomma }}</td>
-                                        <td>{{ invoice.created_at|date:"d/m/Y" }} {{ invoice.created_at|time:"H:i" }}</td>
-                                        <td class="text-center">
+                                        <td>
+                                            #{{ invoice.invoice_number }}
+                                            <div class="small text-body-secondary d-md-none">
+                                                Mesa {{ invoice.table.name|default:"-" }} · {{ invoice.user.username|default:"-" }} · {{ invoice.created_at|date:"d/m/Y H:i" }}
+                                            </div>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.table.name|default:"-" }}</td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.user.username|default:"-" }}</td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.cashier.username|default:"-" }}</td>
+                                        <td class="text-end fw-bold text-nowrap">C$ {{ invoice.total|floatformat:2|intcomma }}</td>
+                                        <td class="d-none d-md-table-cell">{{ invoice.created_at|date:"d/m/Y" }} {{ invoice.created_at|time:"H:i" }}</td>
+                                        <td class="text-center text-nowrap">
                                             <a href="{% url 'update_invoice_payment' invoice.id %}"
                                                class="btn btn-success btn-sm">
                                                 <i class="material-icons">payments</i> Cobrar
                                             </a>
                                             <a href="{% url 'print_invoice' invoice.id %}"
                                                class="btn btn-secondary btn-sm"
-                                               target="_blank">
+                                               target="_blank"
+                                               aria-label="Imprimir factura">
                                                 <i class="material-icons">print</i>
                                             </a>
                                         </td>

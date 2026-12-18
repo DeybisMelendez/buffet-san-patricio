@@ -4,7 +4,7 @@
 {% block body %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="h4 mb-0">Nueva Comanda - Mesa {{ table.name }}</h1>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
             <!-- Cambiar de mesa: lleva a la lista de mesas para elegir otra -->
             <a href="{% url 'table_list' %}" class="btn btn-outline-secondary" id="changeTableBtn">
                 <i class="material-icons">table_restaurant</i> Cambiar Mesa

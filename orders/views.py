@@ -38,6 +38,7 @@ from .forms import ProductIngredientForm, TableForm
 from .models import (
     CashRegister,
     DailyReport,
+    DailyReportBalance,
     DailyReportEntry,
     DispatchArea,
     FoodRecipe,
@@ -323,12 +324,51 @@ def get_daily_report_data(target_date):
             summary[name]["subtotal"] += subtotal
 
     report = (
-        DailyReport.objects.filter(date=target_date).prefetch_related("entries").first()
+        DailyReport.objects.filter(date=target_date)
+        .prefetch_related("entries", "balances")
+        .first()
     )
     entries = list(report.entries.all()) if report else []
+    balances = list(report.balances.all()) if report else []
     expenses = [e for e in entries if e.entry_type == "EXPENSE"]
     credits = [e for e in entries if e.entry_type == "CREDIT"]
     payments = [e for e in entries if e.entry_type == "PAYMENT"]
+
+    # Agrupa los saldos por ingrediente para mostrar totales y filas de impresión.
+    balance_groups = []
+    groups_by_ingredient = {}
+    for balance in balances:
+        group = groups_by_ingredient.get(balance.ingredient)
+        if group is None:
+            group = {
+                "ingredient": balance.ingredient,
+                "rows": [],
+                "total": Decimal("0"),
+            }
+            groups_by_ingredient[balance.ingredient] = group
+            balance_groups.append(group)
+        group["rows"].append(balance)
+        group["total"] += balance.quantity
+
+    balance_print_rows = []
+    for group in balance_groups:
+        for balance in group["rows"]:
+            comment = (
+                f"{balance.ingredient} - {balance.comment}"
+                if balance.comment
+                else balance.ingredient
+            )
+            balance_print_rows.append(
+                {"comment": comment, "quantity": balance.quantity, "is_total": False}
+            )
+        if len(group["rows"]) > 1:
+            balance_print_rows.append(
+                {
+                    "comment": f"Total {group['ingredient']}",
+                    "quantity": group["total"],
+                    "is_total": True,
+                }
+            )
 
     def total_for(rows):
         return sum((row.amount for row in rows), Decimal("0"))
@@ -369,6 +409,8 @@ def get_daily_report_data(target_date):
         "product_summary": summary,
         "total_sales": total_sales,
         "report": report,
+        "balances": balances,
+        "balance_print_rows": balance_print_rows,
         "expenses": expenses,
         "credits": credits,
         "payments": payments,
@@ -395,6 +437,13 @@ def get_daily_report_context(request, target_date):
             .distinct()
             .order_by("concept")
         )
+    ingredients = sorted(Ingredient.objects.values_list("name", flat=True))
+    comment_suggestions = list(
+        DailyReportBalance.objects.exclude(comment="")
+        .values_list("comment", flat=True)
+        .distinct()
+        .order_by("comment")
+    )
     return {
         **data,
         "target_date": target_date,
@@ -402,8 +451,10 @@ def get_daily_report_context(request, target_date):
         "expense_concepts": concepts["EXPENSE"],
         "credit_concepts": concepts["CREDIT"],
         "payment_concepts": concepts["PAYMENT"],
+        "ingredients": ingredients,
+        "comment_suggestions": comment_suggestions,
         "blank_rows": range(max(0, 14 - len(data["product_summary"]))),
-        "comment_rows": range(15),
+        "balance_blank_rows": range(max(0, 15 - len(data["balance_print_rows"]))),
         "expense_blank_rows": range(max(0, 7 - len(data["expenses"]))),
         "credit_blank_rows": range(max(0, 7 - len(data["credits"]))),
         "payment_blank_rows": range(max(0, 6 - len(data["payments"]))),
@@ -432,9 +483,45 @@ def parse_daily_report_entries(post):
                 amount = Decimal(amount_str or "0")
             except (InvalidOperation, TypeError, ValueError):
                 raise ValueError(f"Monto inválido en '{concept}'.")
+            if not amount.is_finite():
+                raise ValueError(f"Monto inválido en '{concept}'.")
             if amount < 0:
                 raise ValueError(f"El monto de '{concept}' no puede ser negativo.")
             parsed.append((entry_type, concept, amount))
+    return parsed
+
+
+def parse_daily_report_balances(post, target_date):
+    """Valida las filas manuales de ingrediente, comentario y saldo."""
+    ingredients = post.getlist("balance_ingredient")
+    comments = post.getlist("balance_comment")
+    quantities = post.getlist("balance_quantity")
+    saved_ingredients = DailyReportBalance.objects.filter(
+        report__date=target_date
+    ).values_list("ingredient", flat=True)
+    valid_ingredients = set(Ingredient.objects.values_list("name", flat=True)) | set(
+        saved_ingredients
+    )
+    parsed = []
+    for ingredient, comment, quantity_str in zip(ingredients, comments, quantities):
+        ingredient = ingredient.strip()
+        comment = comment.strip()
+        quantity_str = quantity_str.strip()
+        if not ingredient and not comment and not quantity_str:
+            continue
+        if not ingredient:
+            raise ValueError("Falta el ingrediente en una fila de saldo.")
+        if ingredient not in valid_ingredients:
+            raise ValueError(f"El ingrediente '{ingredient}' no está en el listado.")
+        try:
+            quantity = Decimal(quantity_str or "0")
+        except (InvalidOperation, TypeError, ValueError):
+            raise ValueError(f"Cantidad inválida en '{ingredient}'.")
+        if not quantity.is_finite():
+            raise ValueError(f"Cantidad inválida en '{ingredient}'.")
+        if quantity < 0:
+            raise ValueError(f"La cantidad de '{ingredient}' no puede ser negativa.")
+        parsed.append((ingredient, comment, quantity))
     return parsed
 
 
@@ -449,6 +536,8 @@ def parse_daily_report_amounts(post):
         try:
             amount = Decimal(raw)
         except (InvalidOperation, TypeError, ValueError):
+            raise ValueError("Monto inválido en el resumen del día.")
+        if not amount.is_finite():
             raise ValueError("Monto inválido en el resumen del día.")
         if amount < 0:
             raise ValueError("El monto del resumen no puede ser negativo.")
@@ -467,6 +556,7 @@ def daily_report(request):
         try:
             entries = parse_daily_report_entries(request.POST)
             amounts = parse_daily_report_amounts(request.POST)
+            balances = parse_daily_report_balances(request.POST, target_date)
         except ValueError as exc:
             messages.error(request, f" {exc}")
             return redirect(f"{reverse('daily_report')}?days_ago={days_ago}")
@@ -474,7 +564,7 @@ def daily_report(request):
         has_amounts = any(value is not None for value in amounts.values())
         with transaction.atomic():
             report = DailyReport.objects.filter(date=target_date).first()
-            if entries or report or has_amounts:
+            if entries or balances or report or has_amounts:
                 if not report:
                     report = DailyReport.objects.create(
                         date=target_date, created_by=request.user
@@ -492,6 +582,18 @@ def daily_report(request):
                             amount=amount,
                         )
                         for entry_type, concept, amount in entries
+                    ]
+                )
+                report.balances.all().delete()
+                DailyReportBalance.objects.bulk_create(
+                    [
+                        DailyReportBalance(
+                            report=report,
+                            ingredient=ingredient,
+                            comment=comment,
+                            quantity=quantity,
+                        )
+                        for ingredient, comment, quantity in balances
                     ]
                 )
 

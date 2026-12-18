@@ -242,7 +242,13 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for _ in comment_rows %}
+                        {% for row in balance_print_rows %}
+                            <tr{% if row.is_total %} class="fw-bold"{% endif %}>
+                                <td>{{ row.comment }}</td>
+                                <td class="text-end">{{ row.quantity|floatformat:"-2"|intcomma }}</td>
+                            </tr>
+                        {% endfor %}
+                        {% for _ in balance_blank_rows %}
                             <tr>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>

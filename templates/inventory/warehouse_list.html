@@ -8,14 +8,12 @@
     </style>
 {% endblock %}
 {% block body %}
-    <div class="container">
-        <div class="row mb-3">
-            <div class="col">
-                <h1 class="mb-0">
-                    <i class="material-icons">warehouse</i> Bodegas de Ingredientes
-                </h1>
-            </div>
-            <div class="col-auto">
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h1 class="h3 mb-0">
+                <i class="material-icons">warehouse</i> Bodegas de Ingredientes
+            </h1>
+            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
                 <a href="{% url 'warehouse_create' %}" class="btn btn-primary">
                     <i class="material-icons">add</i> Nueva Bodega
                 </a>

@@ -1,15 +1,15 @@
 {% extends "layout.html" %}
 {% block title %}Eliminar Producto{% endblock %}
 {% block body %}
-    <div class="container">
-        <h1 class="mb-4"><i class="material-icons">delete</i> Eliminar Producto        </h1>
+    <div>
+        <h1 class="h3 mb-3 mb-md-4"><i class="material-icons">delete</i> Eliminar Producto        </h1>
         <div class="card">
             <div class="card-body">
                 <p>¿Está seguro que desea eliminar el producto <strong>"{{ product.name }}"</strong>?</p>
                 <p>Esta acción no se puede deshacer.</p>
                 <form method="post">
                     {% csrf_token %}
-                    <div class="mb-3">
+                    <div class="mb-3 d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-danger"><i class="material-icons">delete</i> Sí, eliminar producto</button>
                         <a href="{% url 'product_list' %}" class="btn btn-secondary"><i class="material-icons">arrow_back</i> Cancelar</a>
                     </div>
