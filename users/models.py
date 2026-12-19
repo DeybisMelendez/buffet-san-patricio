@@ -55,8 +55,13 @@ class Role(models.Model):
             # Renombra el grupo existente para no dejar a sus usuarios colgados.
             Group.objects.filter(name=old_name).update(name=self.name)
 
+        self.sync_group()
+
+    def sync_group(self):
+        """Sincroniza el grupo de Django con los permisos actuales del rol."""
         group, _ = Group.objects.get_or_create(name=self.name)
         group.permissions.set(self.permissions.all())
+        return group
 
     def delete(self):
         self.is_active = False

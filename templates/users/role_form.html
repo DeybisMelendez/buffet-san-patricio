@@ -62,18 +62,23 @@
                         <div class="text-danger small">{{ form.permissions.errors.0 }}</div>
                     {% endif %}
 
-                    <div class="row">
-                        {% regroup form.permissions.field.queryset|dictsort:"content_type.app_label" by content_type.app_label as grouped_perms %}
-                        {% for group in grouped_perms %}
-                        <div class="col-md-6 mb-3">
-                            <div class="card border">
-                                <div class="card-header py-2 bg-light">
-                                    <strong>
-                                        {% if group.grouper == 'orders' %}📋 Órdenes y Menú
-                                        {% elif group.grouper == 'auth' %}👥 Usuarios y Grupos
-                                        {% else %}{{ group.grouper|title }}
-                                        {% endif %}
-                                    </strong>
+                    <div class="row g-3">
+                        {% for group in form.permission_groups %}
+                        <div class="col-12 col-lg-6">
+                            <div class="card border h-100">
+                                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center gap-2">
+                                    <strong>{{ group.name }}</strong>
+                                    <div class="form-check mb-0">
+                                        <input
+                                            type="checkbox"
+                                            class="form-check-input"
+                                            id="group_{{ forloop.counter }}"
+                                            data-toggle-group="{{ forloop.counter }}"
+                                        >
+                                        <label class="form-check-label small" for="group_{{ forloop.counter }}">
+                                            Todos
+                                        </label>
+                                    </div>
                                 </div>
                                 <div class="card-body py-2" data-permission-group="{{ forloop.counter }}">
                                     {% for item in group.permissions %}
@@ -84,7 +89,7 @@
                                             id="id_permissions_{{ item.permission.id }}"
                                             value="{{ item.permission.id }}"
                                             class="form-check-input"
-                                            {% if item.permission in form.permissions.value or item.permission.id in form.permissions.value %}
+                                            {% if item.permission.id in form.selected_permission_ids %}
                                             checked
                                             {% endif %}
                                         >

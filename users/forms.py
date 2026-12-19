@@ -5,6 +5,7 @@ Formularios para gestión de usuarios y roles.
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group, Permission, User
+from django.db import transaction
 
 from users.models import Role
 from users.permissions import PERMISSION_DESCRIPTIONS
@@ -70,6 +71,32 @@ class RoleForm(forms.ModelForm):
         self.permission_groups = sorted(
             groups.values(), key=lambda group: group["order"]
         )
+
+        # Permisos técnicos ocultos que ya tenía el rol; se conservan al guardar.
+        if self.instance.pk:
+            self.hidden_permission_ids = list(
+                self.instance.permissions.exclude(
+                    codename__in=PERMISSION_DESCRIPTIONS
+                ).values_list("id", flat=True)
+            )
+        else:
+            self.hidden_permission_ids = []
+
+        # IDs seleccionados para marcar los checkboxes también si el POST falla.
+        if self.is_bound:
+            raw_selected = self.fields["permissions"].widget.value_from_datadict(
+                self.data, self.files, self.add_prefix("permissions")
+            )
+            self.selected_permission_ids = {
+                int(value) for value in (raw_selected or []) if str(value).isdigit()
+            }
+        elif self.instance.pk:
+            self.selected_permission_ids = set(
+                self.instance.permissions.values_list("id", flat=True)
+            )
+        else:
+            self.selected_permission_ids = set()
+
         self.fields["permissions"].queryset = Permission.objects.filter(
             id__in=[
                 item["permission"].id
@@ -106,8 +133,12 @@ class RoleForm(forms.ModelForm):
     def save(self, commit=True):
         role = super().save(commit=False)
         if commit:
-            role.save()
-            self.save_m2m()
+            with transaction.atomic():
+                role.save()
+                self.save_m2m()
+                if self.hidden_permission_ids:
+                    role.permissions.add(*self.hidden_permission_ids)
+                role.sync_group()
         return role
 
 
