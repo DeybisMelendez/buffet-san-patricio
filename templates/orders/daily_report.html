@@ -262,6 +262,7 @@
     {{ expense_concepts|json_script:"concepts-expense" }}
     {{ credit_concepts|json_script:"concepts-credit" }}
     {{ payment_concepts|json_script:"concepts-payment" }}
+    {{ ingredients|json_script:"ingredients-data" }}
 
     <datalist id="balance-comment-list">
         {% for suggestion in comment_suggestions %}<option value="{{ suggestion }}">{% endfor %}
@@ -308,6 +309,32 @@
                     <button type="button"
                             class="btn btn-primary btn-lg flex-grow-1"
                             id="conceptConfirmBtn">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade"
+         id="ingredientModal"
+         tabindex="-1"
+         aria-labelledby="ingredientModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="ingredientModalLabel">Ingrediente</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2" id="ingredientOptions"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
                 </div>
             </div>
         </div>
@@ -516,12 +543,18 @@
             var currentConceptRow = null;
             var conceptModalInstance = null;
             var conceptModalEl = document.getElementById('conceptModal');
+            var ingredientModalEl = document.getElementById('ingredientModal');
+            var ingredientModalInstance = null;
+            var currentIngredientRow = null;
 
             if (amountModalEl && typeof bootstrap !== 'undefined') {
                 amountModalInstance = new bootstrap.Modal(amountModalEl);
             }
             if (conceptModalEl && typeof bootstrap !== 'undefined') {
                 conceptModalInstance = new bootstrap.Modal(conceptModalEl);
+            }
+            if (ingredientModalEl && typeof bootstrap !== 'undefined') {
+                ingredientModalInstance = new bootstrap.Modal(ingredientModalEl);
             }
 
             function getConcepts(blockKey) {
@@ -584,6 +617,65 @@
 
                 if (conceptModalInstance) {
                     conceptModalInstance.show();
+                }
+            }
+
+            function setRowIngredient(row, ingredient) {
+                var hidden = row.querySelector('[data-ingredient-value]');
+                var text = row.querySelector('[data-ingredient-text]');
+                if (!hidden || !text) return;
+                hidden.value = ingredient;
+                text.textContent = ingredient || 'Seleccionar ingrediente...';
+                text.classList.toggle('text-body-secondary', !ingredient);
+            }
+
+            function countSelectedIngredients() {
+                var counts = {};
+                form.querySelectorAll('[data-balance-row] [data-ingredient-value]').forEach(function(input) {
+                    var name = input.value.trim();
+                    if (name) counts[name] = (counts[name] || 0) + 1;
+                });
+                return counts;
+            }
+
+            function openIngredientModal(row) {
+                currentIngredientRow = row;
+
+                var selected = row.querySelector('[data-ingredient-value]').value;
+                var ingredients = JSON.parse(document.getElementById('ingredients-data').textContent);
+                if (selected && ingredients.indexOf(selected) === -1) {
+                    ingredients.unshift(selected);
+                }
+                var counts = countSelectedIngredients();
+
+                var optionsEl = document.getElementById('ingredientOptions');
+                optionsEl.innerHTML = '';
+
+                ingredients.forEach(function(ingredient) {
+                    var col = document.createElement('div');
+                    col.className = 'col-12 col-md-6';
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'btn w-100 concept-option d-flex justify-content-between align-items-center gap-2 ' +
+                        (ingredient === selected ? 'btn-primary' : 'btn-outline-secondary');
+                    button.dataset.ingredient = ingredient;
+
+                    var label = document.createElement('span');
+                    label.textContent = ingredient;
+                    var badge = document.createElement('span');
+                    badge.className = 'badge rounded-pill flex-shrink-0 ' +
+                        (counts[ingredient] ? 'text-bg-warning' : 'text-bg-light');
+                    badge.textContent = counts[ingredient] || 0;
+                    badge.title = 'Veces seleccionado en este reporte';
+
+                    button.appendChild(label);
+                    button.appendChild(badge);
+                    col.appendChild(button);
+                    optionsEl.appendChild(col);
+                });
+
+                if (ingredientModalInstance) {
+                    ingredientModalInstance.show();
                 }
             }
 
@@ -839,8 +931,8 @@
                 addBalanceButton.addEventListener('click', function() {
                     balanceRows.appendChild(balanceTemplate.content.cloneNode(true));
                     var newRow = balanceRows.lastElementChild;
-                    var ingredientInput = newRow.querySelector('[name="balance_ingredient"]');
-                    if (ingredientInput) ingredientInput.focus();
+                    var ingredientButton = newRow.querySelector('[data-ingredient-display]');
+                    if (ingredientButton) ingredientButton.focus();
                 });
             }
 
@@ -875,6 +967,13 @@
                     return;
                 }
 
+                var ingredientButton = event.target.closest('[data-ingredient-display]');
+                if (ingredientButton) {
+                    event.preventDefault();
+                    openIngredientModal(ingredientButton.closest('[data-balance-row]'));
+                    return;
+                }
+
                 var conceptButton = event.target.closest('[data-concept-display]');
                 if (conceptButton) {
                     event.preventDefault();
@@ -897,6 +996,25 @@
                     if (conceptModalInstance) {
                         conceptModalInstance.hide();
                     }
+                });
+            }
+
+            var ingredientOptions = document.getElementById('ingredientOptions');
+            if (ingredientOptions) {
+                ingredientOptions.addEventListener('click', function(event) {
+                    var button = event.target.closest('[data-ingredient]');
+                    if (!button || !currentIngredientRow) return;
+                    setRowIngredient(currentIngredientRow, button.dataset.ingredient);
+                    updateTotals();
+                    if (ingredientModalInstance) {
+                        ingredientModalInstance.hide();
+                    }
+                });
+            }
+
+            if (ingredientModalEl) {
+                ingredientModalEl.addEventListener('hidden.bs.modal', function() {
+                    currentIngredientRow = null;
                 });
             }
 

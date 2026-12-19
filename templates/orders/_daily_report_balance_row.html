@@ -1,17 +1,16 @@
 {% load l10n %}
 <div class="row g-2 align-items-center mb-2" data-balance-row>
     <div class="col-12 col-md-5">
-        <select name="balance_ingredient"
-                class="form-select daily-control"
-                aria-label="Ingrediente">
-            <option value="">Seleccionar ingrediente...</option>
-            {% if balance and balance.ingredient and balance.ingredient not in ingredients %}
-                <option value="{{ balance.ingredient }}" selected>{{ balance.ingredient }}</option>
-            {% endif %}
-            {% for ingredient in ingredients %}
-                <option value="{{ ingredient }}"{% if balance and balance.ingredient == ingredient %} selected{% endif %}>{{ ingredient }}</option>
-            {% endfor %}
-        </select>
+        <input type="hidden"
+               name="balance_ingredient"
+               data-ingredient-value
+               value="{{ balance.ingredient }}">
+        <button type="button"
+                class="btn btn-outline-secondary w-100 daily-control concept-display d-flex justify-content-between align-items-center gap-2"
+                data-ingredient-display>
+            <span data-ingredient-text class="text-start{% if not balance.ingredient %} text-body-secondary{% endif %}">{{ balance.ingredient|default:"Seleccionar ingrediente..." }}</span>
+            <span class="material-icons">arrow_drop_down</span>
+        </button>
     </div>
     <div class="col-12 col-md-4">
         <input type="text"
