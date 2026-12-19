@@ -11,7 +11,9 @@ from django.views.decorators.http import require_http_methods
 from users.forms import RoleAssignForm, RoleForm, UserCreateForm, UserEditForm
 from users.models import Role
 from users.permissions import (
-    PERMISSION_DESCRIPTIONS, get_grouped_permissions, get_role_info
+    PERMISSION_DESCRIPTIONS,
+    get_grouped_permissions,
+    get_role_info,
 )
 from users.utils import is_admin
 
@@ -26,7 +28,9 @@ def role_list(request):
         try:
             group = Group.objects.get(name=role.name)
             users = User.objects.filter(groups=group).order_by("username")
-            permissions = role.permissions.all().order_by("codename")
+            permissions = role.permissions.filter(
+                codename__in=PERMISSION_DESCRIPTIONS
+            ).order_by("codename")
             permission_codes = [p.codename for p in permissions]
             grouped_permissions = get_grouped_permissions(permission_codes)
             role_info = get_role_info(role.name)
@@ -34,7 +38,12 @@ def role_list(request):
             users = []
             permissions = []
             grouped_permissions = {}
-            role_info = {"name": role.name, "description": "", "color": "secondary", "icon": "help"}
+            role_info = {
+                "name": role.name,
+                "description": "",
+                "color": "secondary",
+                "icon": "help",
+            }
 
         roles_data.append(
             {
