@@ -53,18 +53,19 @@
                 <div class="mb-3">
                     <label class="form-label">{{ form.permissions.label }}</label>
                     <div class="form-text mb-3">
-                        Selecciona los permisos que tendrá este rol.
-                        Pasa el mouse sobre un permiso para ver su descripción y caso de uso.
+                        Marca los permisos que tendrá este rol, agrupados por módulo.
+                        Usa "Todos" para activar o desactivar un módulo completo.
+                        Pasa el mouse sobre un permiso para ver su descripción.
                     </div>
 
                     {% if form.permissions.errors %}
                         <div class="text-danger small">{{ form.permissions.errors.0 }}</div>
                     {% endif %}
 
-                    <div class="row g-3">
+                    <div class="row">
                         {% regroup form.permissions.field.queryset|dictsort:"content_type.app_label" by content_type.app_label as grouped_perms %}
                         {% for group in grouped_perms %}
-                        <div class="col-12 col-md-6 mb-3">
+                        <div class="col-md-6 mb-3">
                             <div class="card border">
                                 <div class="card-header py-2 bg-light">
                                     <strong>
@@ -74,35 +75,29 @@
                                         {% endif %}
                                     </strong>
                                 </div>
-                                <div class="card-body py-2">
-                                    {% for perm in group.list %}
-                                    {% with permission_descriptions|get_item:perm.codename as perm_info %}
+                                <div class="card-body py-2" data-permission-group="{{ forloop.counter }}">
+                                    {% for item in group.permissions %}
                                     <div class="form-check mb-2">
                                         <input
                                             type="checkbox"
                                             name="permissions"
-                                            id="id_permissions_{{ perm.id }}"
-                                            value="{{ perm.id }}"
+                                            id="id_permissions_{{ item.permission.id }}"
+                                            value="{{ item.permission.id }}"
                                             class="form-check-input"
-                                            {% if perm in form.permissions.value or perm.id in form.permissions.value %}
+                                            {% if item.permission in form.permissions.value or item.permission.id in form.permissions.value %}
                                             checked
                                             {% endif %}
                                         >
                                         <label
-                                            class="form-check-label small d-flex align-items-start"
-                                            for="id_permissions_{{ perm.id }}"
+                                            class="form-check-label small"
+                                            for="id_permissions_{{ item.permission.id }}"
                                             data-bs-toggle="tooltip"
-                                            data-bs-placement="right"
-                                            title="{{ perm_info.description|default:perm.name }}"
+                                            data-bs-placement="top"
+                                            title="{{ item.description }}"
                                         >
-                                            <span class="me-2">
-                                                <strong>{{ perm_info.name|default:perm.codename }}</strong>
-                                                <br>
-                                                <small class="text-muted">{{ perm_info.use_case|default:"" }}</small>
-                                            </span>
+                                            {{ item.name }}
                                         </label>
                                     </div>
-                                    {% endwith %}
                                     {% endfor %}
                                 </div>
                             </div>
@@ -131,6 +126,31 @@ document.addEventListener('DOMContentLoaded', function() {
     var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    document.querySelectorAll('[data-toggle-group]').forEach(function(toggle) {
+        var group = document.querySelector('[data-permission-group="' + toggle.dataset.toggleGroup + '"]');
+        if (!group) return;
+
+        var boxes = group.querySelectorAll('input[name="permissions"]');
+        var syncToggle = function() {
+            var checked = group.querySelectorAll('input[name="permissions"]:checked').length;
+            toggle.checked = boxes.length > 0 && checked === boxes.length;
+            toggle.indeterminate = checked > 0 && checked < boxes.length;
+        };
+
+        toggle.addEventListener('change', function() {
+            boxes.forEach(function(box) {
+                box.checked = toggle.checked;
+            });
+            syncToggle();
+        });
+
+        boxes.forEach(function(box) {
+            box.addEventListener('change', syncToggle);
+        });
+
+        syncToggle();
     });
 });
 </script>

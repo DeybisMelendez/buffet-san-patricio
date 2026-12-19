@@ -7,6 +7,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group, Permission, User
 
 from users.models import Role
+from users.permissions import PERMISSION_DESCRIPTIONS
 
 
 class RoleForm(forms.ModelForm):
@@ -34,15 +35,47 @@ class RoleForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        all_perms = Role.get_all_permissions()
-        grouped = []
-        for model_label, perms in all_perms.items():
-            model_name = model_label.split(".")[1]
-            for perm in perms:
-                grouped.append((perm.id, f"{model_name} - {perm.name} ({perm.codename})"))
 
+        # Solo se muestran los permisos descritos y conectados a la app.
+        # Los permisos técnicos sin uso se ocultan para evitar configuraciones falsas.
+        permissions_by_codename = {
+            perm.codename: perm
+            for perm in Permission.objects.filter(
+                content_type__app_label__in=["orders", "auth"],
+                codename__in=list(PERMISSION_DESCRIPTIONS),
+            )
+        }
+
+        groups = {}
+        for codename, info in PERMISSION_DESCRIPTIONS.items():
+            perm = permissions_by_codename.get(codename)
+            if not perm:
+                continue
+            group = groups.setdefault(
+                info["group"],
+                {
+                    "name": info["group"],
+                    "order": info["group_order"],
+                    "permissions": [],
+                },
+            )
+            group["permissions"].append(
+                {
+                    "permission": perm,
+                    "name": info["name"],
+                    "description": info["description"],
+                }
+            )
+
+        self.permission_groups = sorted(
+            groups.values(), key=lambda group: group["order"]
+        )
         self.fields["permissions"].queryset = Permission.objects.filter(
-            id__in=[p[0] for p in grouped]
+            id__in=[
+                item["permission"].id
+                for group in self.permission_groups
+                for item in group["permissions"]
+            ]
         ).order_by("content_type__app_label", "content_type__model", "codename")
 
         for field_name, field in self.fields.items():
@@ -55,7 +88,9 @@ class RoleForm(forms.ModelForm):
                 if field_name == "name":
                     field.widget.attrs.update({"placeholder": "Nombre del rol"})
                 elif field_name == "description":
-                    field.widget.attrs.update({"placeholder": "Descripción opcional del rol"})
+                    field.widget.attrs.update(
+                        {"placeholder": "Descripción opcional del rol"}
+                    )
 
     def clean_name(self):
         name = self.cleaned_data.get("name")
@@ -111,13 +146,17 @@ class UserCreateForm(UserCreationForm):
         max_length=30,
         required=True,
         label="Nombre",
-        widget=forms.TextInput(attrs={"placeholder": "Nombre", "class": "form-control"}),
+        widget=forms.TextInput(
+            attrs={"placeholder": "Nombre", "class": "form-control"}
+        ),
     )
     last_name = forms.CharField(
         max_length=30,
         required=True,
         label="Apellido",
-        widget=forms.TextInput(attrs={"placeholder": "Apellido", "class": "form-control"}),
+        widget=forms.TextInput(
+            attrs={"placeholder": "Apellido", "class": "form-control"}
+        ),
     )
     groups = forms.ModelChoiceField(
         queryset=Role.objects.filter(is_active=True).order_by("name"),
@@ -141,7 +180,9 @@ class UserCreateForm(UserCreationForm):
             "username": "Nombre de usuario",
         }
         widgets = {
-            "username": forms.TextInput(attrs={"placeholder": "Nombre de usuario", "class": "form-control"}),
+            "username": forms.TextInput(
+                attrs={"placeholder": "Nombre de usuario", "class": "form-control"}
+            ),
             "password1": forms.PasswordInput(attrs={"class": "form-control"}),
             "password2": forms.PasswordInput(attrs={"class": "form-control"}),
         }
@@ -193,13 +234,18 @@ class UserEditForm(forms.ModelForm):
             "username": "Nombre de usuario",
         }
         widgets = {
-            "username": forms.TextInput(attrs={"class": "form-control", "readonly": "readonly"}),
+            "username": forms.TextInput(
+                attrs={"class": "form-control", "readonly": "readonly"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
-            current_roles = Role.objects.filter(is_active=True, name__in=self.instance.groups.values_list("name", flat=True))
+            current_roles = Role.objects.filter(
+                is_active=True,
+                name__in=self.instance.groups.values_list("name", flat=True),
+            )
             self.initial["roles"] = list(current_roles)
 
         for field_name, field in self.fields.items():

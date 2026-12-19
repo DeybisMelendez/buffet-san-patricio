@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% load humanize l10n %}
+{% load static humanize l10n %}
 {% block title %}Reporte Diario{% endblock %}
 {% block body %}
     <div>
@@ -8,7 +8,7 @@
                 <span class="material-icons">today</span>
                 Reporte de Ventas
             </h1>
-            <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
+            <div class="d-flex flex-wrap gap-2">
                 <a href="{% url 'daily_report_print' %}?days_ago={{ days_ago }}&format=carta"
                    class="btn btn-outline-primary daily-btn">
                     <span class="material-icons">description</span>
@@ -493,6 +493,7 @@
     </style>
 {% endblock %}
 {% block extra_js %}
+    <script src="{% static 'js/share-pdf.js' %}"></script>
     <script>
         (function() {
             'use strict';

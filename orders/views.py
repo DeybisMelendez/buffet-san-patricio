@@ -11,6 +11,7 @@ from django.db.models.functions import TruncDate
 from django.forms import modelformset_factory
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
@@ -645,6 +646,33 @@ def print_daily_report(request):
         template_name = "orders/print_daily_report.html"
 
     return render(request, template_name, context)
+
+
+@login_required
+@user_passes_test(user_can_view_sales_report)
+def daily_report_pdf(request):
+    """Genera el PDF carta del reporte diario para compartir o descargar."""
+    try:
+        import weasyprint
+    except ImportError:
+        messages.error(
+            request,
+            " ⚠️ WeasyPrint no está instalado. Ejecute 'pip install weasyprint' "
+            "para poder generar el PDF.",
+        )
+        return redirect("daily_report")
+
+    days_ago = int(request.GET.get("days_ago", 0))
+    target_date = timezone.localdate() - timedelta(days=days_ago)
+    context = get_daily_report_context(request, target_date)
+    context["pdf_mode"] = True
+    html = render_to_string("orders/print_daily_report.html", context, request=request)
+    pdf_bytes = weasyprint.HTML(string=html).write_pdf()
+
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    filename = f"Reporte-Ventas-{target_date:%Y-%m-%d}.pdf"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 # ==========================

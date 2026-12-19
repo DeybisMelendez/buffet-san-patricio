@@ -33,31 +33,31 @@ ROLE_DESCRIPTIONS = {
         "name": "Servicio",
         "description": "Meseros y personal de piso. Encargados de tomar pedidos y gestionar órdenes de los clientes en las mesas.",
         "color": "success",
-        "icon": "room_service"
+        "icon": "room_service",
     },
     GROUP_COCINERO: {
         "name": "Cocinero",
         "description": "Personal de cocina. Puede ver las órdenes pendientes y usar el conversor de alimentos para calcular recetas.",
         "color": "success",
-        "icon": "restaurant"
+        "icon": "restaurant",
     },
     GROUP_CAJERO: {
         "name": "Cajero",
         "description": "Personal de caja. Encargado de cobrar a los clientes, generar facturas y gestionar el arqueo de caja diario.",
         "color": "info",
-        "icon": "point_of_sale"
+        "icon": "point_of_sale",
     },
     GROUP_SUPERVISOR: {
         "name": "Supervisor",
         "description": "Encargados de turno. Tienen acceso a inventario, reportes y movimientos de caja para supervisar operaciones.",
         "color": "warning",
-        "icon": "supervisor_account"
+        "icon": "supervisor_account",
     },
     GROUP_ADMINISTRADOR: {
         "name": "Administrador",
         "description": "Gerencia con acceso completo al sistema. Puede gestionar usuarios, permisos, productos, inventario y configuración.",
         "color": "danger",
-        "icon": "admin_panel_settings"
+        "icon": "admin_panel_settings",
     },
 }
 
@@ -95,7 +95,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Mesas",
         "group_order": 1,
     },
-
     # === CATEGORÍAS DE PRODUCTOS ===
     "view_productcategory": {
         "name": "Ver Categorías",
@@ -125,7 +124,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Menú",
         "group_order": 2,
     },
-
     # === ÁREAS DE DESPACHO ===
     "view_dispatcharea": {
         "name": "Ver Áreas de Despacho",
@@ -155,7 +153,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Menú",
         "group_order": 2,
     },
-
     # === BODEGAS ===
     "view_warehouse": {
         "name": "Ver Bodegas",
@@ -185,7 +182,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Inventario",
         "group_order": 3,
     },
-
     # === PRODUCTOS ===
     "view_product": {
         "name": "Ver Productos",
@@ -215,7 +211,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Menú",
         "group_order": 2,
     },
-
     # === INGREDIENTES ===
     "view_ingredient": {
         "name": "Ver Ingredientes",
@@ -245,7 +240,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Inventario",
         "group_order": 3,
     },
-
     # === RECETAS DE PRODUCTO ===
     "view_productingredient": {
         "name": "Ver Recetas de Producto",
@@ -275,7 +269,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Menú",
         "group_order": 2,
     },
-
     # === MOVIMIENTOS DE INVENTARIO ===
     "view_ingredientmovement": {
         "name": "Ver Movimientos de Inventario",
@@ -285,87 +278,84 @@ PERMISSION_DESCRIPTIONS = {
         "group_order": 3,
     },
     "add_ingredientmovement": {
-        "name": "Registrar Movimientos",
+        "name": "Registrar Movimientos de Inventario",
         "description": "Permite registrar entradas (compras) y salidas de ingredientes.",
         "use_case": "Para registrar las compras de insumos y los ajustes de inventario.",
         "group": "Inventario",
         "group_order": 3,
     },
     "change_ingredientmovement": {
-        "name": "Editar Movimientos",
+        "name": "Editar Movimientos de Inventario",
         "description": "Permite modificar un movimiento de inventario existente.",
         "use_case": "Para corregir errores en el registro de movimientos.",
         "group": "Inventario",
         "group_order": 3,
     },
     "delete_ingredientmovement": {
-        "name": "Eliminar Movimientos",
+        "name": "Eliminar Movimientos de Inventario",
         "description": "Permite eliminar un movimiento de inventario.",
         "use_case": "Cuando se detecta un movimiento registrado incorrectamente.",
         "group": "Inventario",
         "group_order": 3,
     },
-
     # === ÓRDENES ===
     "view_order": {
-        "name": "Ver Órdenes",
+        "name": "Ver Comandas",
         "description": "Permite ver la lista de órdenes pendientes y su historial.",
         "use_case": "Necesario para que cocineros vean qué preparar y cajeros qué cobrar.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
     "add_order": {
-        "name": "Crear Órdenes",
+        "name": "Crear Comandas",
         "description": "Permite crear nuevas órdenes para las mesas del restaurante.",
         "use_case": "Para registrar los pedidos de los clientes en cada mesa.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
     "change_order": {
-        "name": "Editar Órdenes",
+        "name": "Editar Comandas y Marcar Pagadas",
         "description": "Permite modificar órdenes existentes y marcar como pagadas.",
         "use_case": "Para agregar productos a una orden o cerrar la cuenta de una mesa.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
     "delete_order": {
-        "name": "Eliminar Órdenes",
+        "name": "Eliminar Comandas",
         "description": "Permite eliminar una orden del sistema.",
         "use_case": "Solo en casos excepcionales. Las órdenes generalmente no deben eliminarse.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
-
     # === ITEMS DE ORDEN ===
     "view_orderitem": {
-        "name": "Ver Items de Orden",
+        "name": "Ver Productos de la Comanda",
         "description": "Permite ver los productos específicos de cada orden con cantidades y precios.",
         "use_case": "Para ver el detalle de qué productos pidió cada mesa.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
     "add_orderitem": {
-        "name": "Agregar Items a Orden",
+        "name": "Agregar Productos a la Comanda",
         "description": "Permite agregar productos a una orden existente.",
         "use_case": "Cuando un cliente quiere agregar más productos a su pedido.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
     "change_orderitem": {
-        "name": "Editar Items de Orden",
+        "name": "Editar Productos de la Comanda",
         "description": "Permite modificar las cantidades o productos de un item.",
         "use_case": "Para corregir la cantidad de un producto en la orden.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
     "delete_orderitem": {
-        "name": "Eliminar Items de Orden",
+        "name": "Eliminar Productos de la Comanda",
         "description": "Permite quitar un producto de una orden.",
         "use_case": "Cuando un cliente cancela un producto de su pedido.",
-        "group": "Órdenes",
+        "group": "Comandas",
         "group_order": 4,
     },
-
     # === FACTURAS ===
     "view_invoice": {
         "name": "Ver Facturas",
@@ -395,37 +385,35 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Facturación",
         "group_order": 5,
     },
-
     # === ITEMS DE FACTURA ===
     "view_invoiceitem": {
-        "name": "Ver Items de Factura",
+        "name": "Ver Productos de la Factura",
         "description": "Permite ver el detalle de productos facturados.",
         "use_case": "Para ver qué productos incluía cada factura.",
         "group": "Facturación",
         "group_order": 5,
     },
     "add_invoiceitem": {
-        "name": "Agregar Items a Factura",
+        "name": "Agregar Productos a la Factura",
         "description": "Permite agregar productos a una factura.",
         "use_case": "Para añadir cargos adicionales a una factura existente.",
         "group": "Facturación",
         "group_order": 5,
     },
     "change_invoiceitem": {
-        "name": "Editar Items de Factura",
+        "name": "Editar Productos de la Factura",
         "description": "Permite modificar productos en una factura.",
         "use_case": "Para corregir productos facturados erroneamente.",
         "group": "Facturación",
         "group_order": 5,
     },
     "delete_invoiceitem": {
-        "name": "Eliminar Items de Factura",
+        "name": "Eliminar Productos de la Factura",
         "description": "Permite quitar productos de una factura.",
         "use_case": "Para eliminar cargos incorrectos de una factura.",
         "group": "Facturación",
         "group_order": 5,
     },
-
     # === ARQUEO DE CAJA ===
     "view_cashregister": {
         "name": "Ver Arqueos de Caja",
@@ -455,7 +443,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Caja",
         "group_order": 6,
     },
-
     # === RECETAS DE CONVERSIÓN ===
     "view_foodrecipe": {
         "name": "Ver Recetas de Conversión",
@@ -485,7 +472,6 @@ PERMISSION_DESCRIPTIONS = {
         "group": "Inventario",
         "group_order": 3,
     },
-
     # === USUARIOS Y GRUPOS (Auth) ===
     "view_user": {
         "name": "Ver Usuarios",
@@ -791,13 +777,16 @@ def user_has_permission(user, perm_codename, app_label="orders"):
 
 def get_permission_info(perm_codename):
     """Devuelve la información detallada de un permiso."""
-    return PERMISSION_DESCRIPTIONS.get(perm_codename, {
-        "name": perm_codename.replace("_", " ").title(),
-        "description": "Sin descripción disponible.",
-        "use_case": "Consulta con el administrador.",
-        "group": "Otro",
-        "group_order": 99,
-    })
+    return PERMISSION_DESCRIPTIONS.get(
+        perm_codename,
+        {
+            "name": perm_codename.replace("_", " ").title(),
+            "description": "Sin descripción disponible.",
+            "use_case": "Consulta con el administrador.",
+            "group": "Otro",
+            "group_order": 99,
+        },
+    )
 
 
 def get_grouped_permissions(perm_codename_list):
@@ -809,20 +798,25 @@ def get_grouped_permissions(perm_codename_list):
         group_order = info.get("group_order", 99)
         if group not in groups:
             groups[group] = {"order": group_order, "permissions": []}
-        groups[group]["permissions"].append({
-            "codename": perm,
-            "name": info["name"],
-            "description": info["description"],
-            "use_case": info["use_case"],
-        })
-    return groups
+        groups[group]["permissions"].append(
+            {
+                "codename": perm,
+                "name": info["name"],
+                "description": info["description"],
+                "use_case": info["use_case"],
+            }
+        )
+    return dict(sorted(groups.items(), key=lambda item: item[1]["order"]))
 
 
 def get_role_info(group_name):
     """Devuelve la información detallada de un rol."""
-    return ROLE_DESCRIPTIONS.get(group_name, {
-        "name": group_name,
-        "description": "Sin descripción disponible.",
-        "color": "secondary",
-        "icon": "help"
-    })
+    return ROLE_DESCRIPTIONS.get(
+        group_name,
+        {
+            "name": group_name,
+            "description": "Sin descripción disponible.",
+            "color": "secondary",
+            "icon": "help",
+        },
+    )
