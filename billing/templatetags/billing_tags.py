@@ -55,15 +55,14 @@ def get_item(value, key):
 @register.filter(name="notice_start")
 def notice_start(value, days):
     """
-    Devuelve la fecha en que comienza el aviso previo al vencimiento.
+    Devuelve la fecha en que comienza el aviso previo al periodo facturado.
 
-    Es el vencimiento menos los días de aviso, contando el propio día del
-    vencimiento como parte de la ventana.
+    Es la fecha de referencia (inicio del periodo) menos los días de aviso.
     """
     if not value:
         return ""
     try:
-        result = value - timedelta(days=int(days) - 1)
+        result = value - timedelta(days=int(days))
     except (TypeError, ValueError):
         return ""
     return result.strftime("%d/%m/%Y")

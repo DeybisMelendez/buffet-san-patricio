@@ -13,7 +13,7 @@ bloqueo: el texto va dirigido al usuario final.
          tabindex="-1"
          aria-labelledby="billingNoticeModalLabel"
          aria-hidden="true"
-         data-billing-notice-signature="{% for invoice in billing_notices %}{{ invoice.number }}:{{ invoice.notice_state }}{% if not forloop.last %},{% endif %}{% endfor %}">
+         data-billing-notice-signature="{% for invoice in billing_notices %}{{ invoice.number }}:{{ invoice.notice_state_display }}{% if not forloop.last %},{% endif %}{% endfor %}">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
@@ -27,7 +27,7 @@ bloqueo: el texto va dirigido al usuario final.
                             aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    {% if billing_notices.0.notice_state == "VENCIDA" %}
+                    {% if billing_notices.0.notice_state_display == "VENCIDA" %}
                         <div class="alert alert-danger d-flex align-items-center" role="alert">
                             <span class="material-icons me-2">error</span>
                             <div>
@@ -51,9 +51,9 @@ bloqueo: el texto va dirigido al usuario final.
                             <li class="list-group-item">
                                 <div class="d-flex justify-content-between align-items-start gap-3">
                                     <div>
-                                        <strong>Factura #{{ invoice.display_number }}</strong>
-                                        <span class="badge bg-{% if invoice.notice_state == "VENCIDA" %}danger{% else %}warning text-dark{% endif %} ms-2">
-                                            {{ invoice.notice_state }}
+                                        <strong>Factura #{{ invoice.display_number_display }}</strong>
+                                        <span class="badge bg-{% if invoice.notice_state_display == "VENCIDA" %}danger{% else %}warning text-dark{% endif %} ms-2">
+                                            {{ invoice.notice_state_display }}
                                         </span>
                                         <div class="small text-body-secondary">
                                             Vence el {{ invoice.due_date|date_long }} ({{ invoice.due_relative_text }})

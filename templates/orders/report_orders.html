@@ -28,7 +28,7 @@
         <div class="card mb-4">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h5 class="mb-0">Filtros</h5>
-                <a href="{% url 'export_orders_csv' %}?start={{ start|date:'Y-m-d\\TH:i' }}&end={{ end|date:'Y-m-d\\TH:i' }}&table={{ table }}"
+                <a href="{% url 'export_orders_csv' %}?start={{ start|date:'Y-m-d\\TH:i' }}&end={{ end|date:'Y-m-d\\TH:i' }}{% if table %}&table={{ table }}{% endif %}"
                    class="btn btn-primary btn-sm"><i class="material-icons">download</i> Descargar CSV</a>
             </div>
             <div class="card-body">
@@ -41,9 +41,9 @@
                         <div class="col-md-4">
                             <label class="form-label">Mesa</label>
                             <select name="table" class="form-select">
-                                <option value="" {% if table == None %}selected{% endif %}>Todas las mesas</option>
+                                <option value="" {% if not table %}selected{% endif %}>Todas las mesas</option>
                                 {% for t in tables %}
-                                    <option value="{{ t.id }}" {% if table == t.name %}selected{% endif %}>{{ t.name }}</option>
+                                    <option value="{{ t.id }}" {% if selected_table_id == t.id %}selected{% endif %}>{{ t.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>

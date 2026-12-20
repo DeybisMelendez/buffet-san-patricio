@@ -61,7 +61,7 @@ class TableForm(forms.ModelForm):
         }
 
     def clean_name(self):
-        name = self.cleaned_data.get("name")
+        name = (self.cleaned_data.get("name") or "").strip().upper()
         if not name:
             raise forms.ValidationError("El nombre de la mesa es obligatorio.")
         existing = Table.objects.filter(name=name)
@@ -69,4 +69,4 @@ class TableForm(forms.ModelForm):
             existing = existing.exclude(pk=self.instance.pk)
         if existing.exists():
             raise forms.ValidationError("Ya existe una mesa con este nombre.")
-        return name.upper()
+        return name

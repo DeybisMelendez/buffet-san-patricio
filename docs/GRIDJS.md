@@ -48,15 +48,6 @@ El proyecto proporciona utilidades en `static/js/`:
 | `GridUtils.addToolbar(containerId, gridContainerId, filename)` | Agrega botones Copiar/Excel |
 | `GridUtils.handleServerError(res)` | Manejo de errores en requests |
 
-### GridJS (`grid.js`)
-
-| Función | Descripción |
-|---------|-------------|
-| `GridJS.init(tableId, apiUrl, columns, options)` | Inicializa tabla con datos remotos |
-| `GridJS.initLocal(tableId, data, columns, options)` | Inicializa tabla con datos locales |
-| `GridJS.createColumns(fields)` | Crea definición de columnas |
-| `GridJS.addColumnFilters(tableId, placeholder)` | Agrega filtros por columna |
-
 ---
 
 ## Estructura Básica
@@ -369,9 +360,9 @@ pagination: {
 }
 ```
 
-### Mostrar Todos los Registros
+### Límite de registros
 
-Enviar `limit=0` en la URL (configurar en el evento de cambio del selector).
+El parámetro `limit` acepta valores entre 1 y 200; los valores inválidos usan el límite por defecto.
 
 ---
 

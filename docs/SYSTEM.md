@@ -70,8 +70,7 @@ buffet-san-patricio/
 │   ├── js/              # JavaScript vanilla
 │   │   ├── global.js    # Utilidades de la app
 │   │   ├── common.js    # Helpers comunes
-│   │   ├── grid-utils.js # Utilities de GridJS
-│   │   └── grid.js      # Inicialización de GridJS
+│   │   └── grid-utils.js # Utilities de GridJS
 │   └── (sin css custom/) # No hay CSS personalizado
 ├── docs/                 # Documentación
 ├── db.sqlite3            # Base de datos
@@ -602,13 +601,15 @@ class SoftDeleteModel(models.Model):
 
 `Table`, `ProductCategory`, `DispatchArea`, `Warehouse`, `Product`, `Ingredient`, `FoodRecipe`
 
+Los nombres de `Table`, `ProductCategory`, `DispatchArea`, `Warehouse`, `Ingredient`, `FoodRecipe` y `Supplier` son únicos solo entre registros activos (`is_deleted=False`), por lo que se puede reutilizar el nombre de un registro eliminado.
+
 ---
 
 ## Sistema de Permisos
 
 ### Grupos de Usuarios
 
-El sistema define 5 grupos con permisos preestablecidos. Cada grupo tiene una descripción intuitiva y permisos específicos:
+El sistema define 5 grupos con permisos preestablecidos. Cada grupo tiene una descripción intuitiva y permisos específicos. Al ejecutar `migrate`, los roles y grupos por defecto faltantes se crean automáticamente sin sobrescribir los existentes. El comando `create_groups --with-roles` sigue disponible para resincronizarlos manualmente.
 
 | Grupo | Descripción | Permisos principales |
 |-------|-------------|----------------------|
@@ -814,7 +815,7 @@ Los endpoints con paginación retornan:
 | Parámetro | Descripción |
 |-----------|-------------|
 | `page` | Número de página (empezando en 1) |
-| `limit` | Registros por página (0 = todos) |
+| `limit` | Registros por página (máximo 200) |
 | `search` | Término de búsqueda |
 | `sort` | Campo y dirección (`campo,asc` o `campo,desc`) |
 | `start` | Fecha/hora de inicio (formato: `YYYY-MM-DDTHH:MM`) |

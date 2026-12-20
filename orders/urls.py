@@ -2,14 +2,6 @@ from django.urls import path
 
 from . import icons, views
 
-
-def gridjs_demo(request):
-    """Vista de demostración para Grid.js."""
-    from django.shortcuts import render
-
-    return render(request, "gridjs_demo.html")
-
-
 urlpatterns = [
     # ==========================
     # POS - Mesas y Comandas
@@ -256,9 +248,6 @@ urlpatterns = [
         name="ingredient_restore",
     ),
     path("inventory/adjust/", views.inventory_movement, name="inventory_movement"),
-    path(
-        "inventory/purchase/", views.purchase_ingredients, name="purchase_ingredients"
-    ),
     # Alias español
     path("ingredientes/", views.ingredient_list, name="ingredient_list_alt"),
     path("ingredientes/nuevo/", views.ingredient_create, name="ingredient_create_alt"),
@@ -281,11 +270,6 @@ urlpatterns = [
         "ingredientes/movimientos/",
         views.inventory_movement,
         name="inventory_movement_alt",
-    ),
-    path(
-        "ingredientes/compras/",
-        views.purchase_ingredients,
-        name="purchase_ingredients_alt",
     ),
     # ==========================
     # Inventory - Compras de Ingredientes
@@ -583,8 +567,4 @@ urlpatterns = [
     path("favicon.ico", icons.favicon, name="favicon"),
     path("icons/icon-<int:size>.png", icons.pwa_icon, name="pwa_icon"),
     path("manifest.json", icons.pwa_manifest, name="pwa_manifest"),
-    # ==========================
-    # Demo Grid.js
-    # ==========================
-    path("demo/gridjs/", gridjs_demo, name="gridjs_demo"),
 ]

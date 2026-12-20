@@ -15,7 +15,7 @@
                     <div class="card-body">
                         <p class="mb-3">
                             Se generará una factura que cubre un periodo de
-                            <strong>30 días</strong> (inclusives), a partir del último periodo
+                            <strong>{{ issuer.payment_days }} días</strong> (inclusives), a partir del último periodo
                             facturado.
                         </p>
                         <div class="alert alert-info">
@@ -33,7 +33,7 @@
                             </div>
                             <div class="row">
                                 <span class="col-6">Aviso desde</span>
-                                <span class="col-6 text-end fw-semibold">{{ period_end|notice_start:issuer.notice_days }}</span>
+                                <span class="col-6 text-end fw-semibold">{{ notice_start|date_long }}</span>
                             </div>
                         </div>
                         <div class="table-responsive">

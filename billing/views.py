@@ -15,6 +15,8 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from core.utils import parse_pagination
+
 from .forms import (
     BankAccountForm,
     BusinessProfileForm,
@@ -273,27 +275,17 @@ def api_invoices(request):
                 sort_field = f"-{sort_field}"
     invoices = invoices.order_by(sort_field or "-number")
 
-    try:
-        page = int(request.GET.get("page", 1))
-        limit = int(request.GET.get("limit", 25))
-    except ValueError:
-        page = 1
-        limit = 25
-
+    page, limit = parse_pagination(request)
     total = invoices.count()
-
-    if limit == 0:
-        items = list(invoices.all())
-    else:
-        start = (page - 1) * limit
-        end = start + limit
-        items = list(invoices[start:end])
+    start = (page - 1) * limit
+    items = list(invoices[start : start + limit])
+    issuer = IssuerProfile.get_solo()
 
     data = [
         {
             "id": item.id,
             "invoice_number": item.number,
-            "number": item.display_number,
+            "number": item.get_display_number(issuer),
             "issue_date": item.issue_date.strftime("%d/%m/%Y"),
             "due_date": item.due_date.strftime("%d/%m/%Y"),
             "total": float(item.total),
@@ -520,6 +512,7 @@ def invoice_generate(request):
             "issuer": issuer,
             "period_start": period_start,
             "period_end": period_end,
+            "notice_start": issuer.get_notice_start(period_start),
             "existing_invoice": issuer.find_existing_period_invoice(
                 period_start, period_end
             ),

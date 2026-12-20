@@ -156,18 +156,23 @@
                             </div>
                         </div>
                         <div class="col-12 col-md-6">
-                            <label for="closing_amount" class="form-label">
+                            <label for="closing_amount_display" class="form-label">
                                 <strong>Efectivo Real en Caja (C$)</strong>
                             </label>
-                            <input type="number"
-                                   class="form-control form-control-lg"
+                            <input type="hidden"
                                    id="closing_amount"
                                    name="closing_amount"
-                                   step="0.01"
-                                   min="0"
-                                   value="{{ expected|stringformat:'f' }}"
-                                   required>
-                            <div class="form-text">Ingrese la cantidad de efectivo que hay fisicamente en caja.</div>
+                                   value="{{ expected|stringformat:'f' }}">
+                            <input type="text"
+                                   class="form-control form-control-lg text-center fw-bold closing-amount-input"
+                                   id="closing_amount_display"
+                                   value="{{ expected|floatformat:2|intcomma }}"
+                                   readonly
+                                   inputmode="none"
+                                   autocomplete="off"
+                                   aria-haspopup="dialog"
+                                   aria-controls="closingAmountModal">
+                            <div class="form-text">Toque el monto para ingresar el efectivo que hay físicamente en caja.</div>
                         </div>
                     </div>
                     <div class="mb-3">
@@ -189,4 +194,255 @@
             </div>
         </div>
     </div>
+    <div class="modal fade"
+         id="closingAmountModal"
+         tabindex="-1"
+         aria-labelledby="closingAmountModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="closingAmountModalLabel">Efectivo Real en Caja (C$)</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-body-secondary mb-3">
+                        Efectivo esperado: <strong>C$ {{ expected|floatformat:2|intcomma }}</strong>
+                    </p>
+                    <div class="text-center mb-3">
+                        <input type="text"
+                               class="form-control form-control-lg text-center fw-bold"
+                               id="closingAmountInput"
+                               value=""
+                               placeholder="Monto C$"
+                               readonly
+                               inputmode="none"
+                               autocomplete="off"
+                               aria-live="polite">
+                    </div>
+                    <div class="row g-2" id="closingAmountKeypad">
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="1">1</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="2">2</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="3">3</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="4">4</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="5">5</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="6">6</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="7">7</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="8">8</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="9">9</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="clear"
+                                    aria-label="Borrar todo">C</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-outline-secondary w-100 amount-key" data-key="0">0</button>
+                        </div>
+                        <div class="col-4">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="."
+                                    aria-label="Punto decimal">.</button>
+                        </div>
+                        <div class="col-12">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 amount-key"
+                                    data-key="backspace"
+                                    aria-label="Borrar último dígito">
+                                <span class="material-icons">backspace</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button"
+                            class="btn btn-primary btn-lg flex-grow-1"
+                            id="closingAmountConfirmBtn">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_css %}
+    <style>
+        .closing-amount-input {
+            cursor: pointer;
+        }
+
+        .amount-key {
+            min-height: 3.75rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1;
+            touch-action: manipulation;
+        }
+
+        .amount-key:active {
+            transform: scale(0.95);
+        }
+
+        .amount-key .material-icons {
+            font-size: 1.75rem;
+        }
+    </style>
+{% endblock %}
+{% block extra_js %}
+    <script>
+(function() {
+    'use strict';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var modalEl = document.getElementById('closingAmountModal');
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+
+        var modal = new bootstrap.Modal(modalEl);
+        var display = document.getElementById('closing_amount_display');
+        var hidden = document.getElementById('closing_amount');
+        var input = document.getElementById('closingAmountInput');
+        var confirmBtn = document.getElementById('closingAmountConfirmBtn');
+
+        var MAX_INTEGER_DIGITS = 10;
+        var MAX_DECIMALS = 2;
+        var userTyped = false;
+
+        function formatAmountValue(value) {
+            var num = parseFloat(value) || 0;
+            return String(Math.round(num * 100) / 100);
+        }
+
+        function sanitizeAmount(value) {
+            var text = value;
+            var dotIndex = text.indexOf('.');
+
+            if (dotIndex !== -1) {
+                var intPart = text.slice(0, dotIndex).replace(/[^0-9]/g, '');
+                var decPart = text.slice(dotIndex + 1).replace(/[^0-9]/g, '').slice(0, MAX_DECIMALS);
+
+                if (intPart.length > MAX_INTEGER_DIGITS) {
+                    intPart = intPart.slice(0, MAX_INTEGER_DIGITS);
+                }
+                intPart = intPart.replace(/^0+(?=\d)/, '');
+                return intPart + '.' + decPart;
+            }
+
+            var digits = text.replace(/[^0-9]/g, '');
+            if (digits.length > MAX_INTEGER_DIGITS) {
+                digits = digits.slice(0, MAX_INTEGER_DIGITS);
+            }
+            return digits.replace(/^0+(?=\d)/, '');
+        }
+
+        function pressAmountKey(key) {
+            var current = input.value;
+
+            if (key === 'clear') {
+                input.value = '';
+                userTyped = false;
+            } else if (key === 'backspace') {
+                input.value = current.length > 1 ? current.slice(0, -1) : '';
+                userTyped = true;
+            } else if (key === '.') {
+                if (current.indexOf('.') !== -1) return;
+                if (!userTyped) {
+                    input.value = '0.';
+                    userTyped = true;
+                } else if (current === '') {
+                    input.value = '0.';
+                } else {
+                    input.value = current + '.';
+                }
+            } else {
+                var next;
+                if (!userTyped) {
+                    next = key;
+                    userTyped = true;
+                } else if (current === '0') {
+                    next = key;
+                } else {
+                    next = current === '' ? key : current + key;
+                }
+                input.value = sanitizeAmount(next);
+            }
+        }
+
+        function openModal() {
+            input.value = formatAmountValue(hidden.value);
+            userTyped = false;
+            modal.show();
+        }
+
+        function applyAmount() {
+            var raw = input.value;
+            var amount = parseFloat(raw);
+            if (raw === '' || isNaN(amount) || amount < 0) {
+                alert('Ingresa un monto válido.');
+                return;
+            }
+
+            var formatted = amount.toFixed(2);
+            hidden.value = formatted;
+            display.value = formatted;
+            modal.hide();
+        }
+
+        display.addEventListener('click', openModal);
+        display.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                event.stopPropagation();
+                openModal();
+            }
+        });
+
+        document.getElementById('closingAmountKeypad').addEventListener('click', function(event) {
+            var button = event.target.closest('[data-key]');
+            if (!button) return;
+            pressAmountKey(button.dataset.key);
+        });
+
+        confirmBtn.addEventListener('click', applyAmount);
+
+        document.addEventListener('keydown', function(event) {
+            if (!modalEl.classList.contains('show')) return;
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                applyAmount();
+            } else if (event.key === 'Backspace') {
+                event.preventDefault();
+                pressAmountKey('backspace');
+            } else if (event.key === '.' || event.key === ',') {
+                pressAmountKey('.');
+            } else if (/^[0-9]$/.test(event.key)) {
+                pressAmountKey(event.key);
+            }
+        });
+    });
+})();
+    </script>
 {% endblock %}

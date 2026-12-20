@@ -24,7 +24,6 @@ El proyecto usa **JavaScript vanilla** (puro) para toda interactividad:
 | `global.js` | Utilidades de la app (470 líneas) |
 | `common.js` | Helpers comunes (42 líneas) |
 | `grid-utils.js` | Exportar/copiar datos GridJS (150 líneas) |
-| `grid.js` | Inicialización de GridJS (209 líneas) |
 
 ### ❌ NO Usar
 

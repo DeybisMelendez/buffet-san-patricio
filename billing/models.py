@@ -205,6 +205,10 @@ class IssuerProfile(SingletonModel):
         """La factura vence al finalizar el periodo contratado."""
         return period_end
 
+    def get_notice_start(self, reference_date):
+        """Fecha en que comienza el aviso previo al periodo facturado."""
+        return reference_date - timedelta(days=self.notice_days)
+
     def get_service_line(self, period_start, period_end):
         """Construye la descripción de la línea de servicio del periodo."""
         base = self.service_description.strip() or "Mantenimiento"
@@ -334,11 +338,15 @@ class BillingInvoice(models.Model):
         """
         return cls.objects.filter(number=number).first()
 
+    def get_display_number(self, issuer=None):
+        """Número de factura con el prefijo del emisor."""
+        issuer = issuer or IssuerProfile.get_solo()
+        return f"{issuer.invoice_prefix}{self.number}"
+
     @property
     def display_number(self):
         """Número de factura con el prefijo del emisor."""
-        issuer = IssuerProfile.get_solo()
-        return f"{issuer.invoice_prefix}{self.number}"
+        return self.get_display_number()
 
     @property
     def balance_due(self):
@@ -376,8 +384,7 @@ class BillingInvoice(models.Model):
             else "falta 1 día"
         )
 
-    @property
-    def notice_state(self):
+    def get_notice_state(self, issuer=None, today=None):
         """
         Estado del aviso de pago: 'VENCIDA', 'POR_VENCER' o None.
 
@@ -387,18 +394,25 @@ class BillingInvoice(models.Model):
         """
         if self.status != "PENDIENTE":
             return None
-        if self.due_date < timezone.localdate():
+        issuer = issuer or IssuerProfile.get_solo()
+        today = today or timezone.localdate()
+        if self.due_date < today:
             return "VENCIDA"
         # El aviso se mide desde el inicio del periodo. Las facturas antiguas
         # sin periodo (`period_start` nulo) usan la fecha de vencimiento.
         start = self.period_start or self.due_date
-        days_until_start = (start - timezone.localdate()).days
-        if days_until_start <= IssuerProfile.get_solo().notice_days:
+        days_until_start = (start - today).days
+        if days_until_start <= issuer.notice_days:
             return "POR_VENCER"
         return None
 
+    @property
+    def notice_state(self):
+        """Estado del aviso de pago usando la configuración actual."""
+        return self.get_notice_state()
+
     @classmethod
-    def pending_payment_notices(cls, today=None):
+    def pending_payment_notices(cls, today=None, issuer=None):
         """
         Facturas pendientes que requieren recordatorio de pago.
 
@@ -407,7 +421,8 @@ class BillingInvoice(models.Model):
         antiguas sin periodo usan la fecha de vencimiento como referencia.
         """
         today = today or timezone.localdate()
-        window = IssuerProfile.get_solo().notice_days
+        issuer = issuer or IssuerProfile.get_solo()
+        window = issuer.notice_days
         deadline = today + timedelta(days=window)
         return (
             cls.objects.filter(status="PENDIENTE")

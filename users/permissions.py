@@ -741,25 +741,62 @@ def get_group_permissions(group_name):
     return full_perms
 
 
+def _resolve_group_permissions(group_name):
+    """Devuelve los objetos Permission definidos para un grupo."""
+    perms = GROUP_PERMISSIONS.get(group_name, [])
+    perm_objects = []
+    for perm in perms:
+        app_label = "auth" if perm in USER_GROUP_PERMS else "orders"
+        try:
+            perm_objects.append(
+                Permission.objects.get(
+                    codename=perm, content_type__app_label=app_label
+                )
+            )
+        except Permission.DoesNotExist:
+            pass
+    return perm_objects
+
+
 def create_groups_with_permissions():
     """Crea los grupos y les asigna los permisos definidos."""
     from django.contrib.auth.models import Group
 
     for group_name in ALL_GROUPS:
         group, created = Group.objects.get_or_create(name=group_name)
-        perms = GROUP_PERMISSIONS.get(group_name, [])
-        perm_objects = []
-        for perm in perms:
-            app_label = "auth" if perm in USER_GROUP_PERMS else "orders"
-            try:
-                perm_obj = Permission.objects.get(
-                    codename=perm, content_type__app_label=app_label
-                )
-                perm_objects.append(perm_obj)
-            except Permission.DoesNotExist:
-                pass
-        group.permissions.set(perm_objects)
+        group.permissions.set(_resolve_group_permissions(group_name))
         group.save()
+
+
+def seed_default_roles_and_groups():
+    """Crea roles y grupos por defecto faltantes sin sobrescribir los existentes."""
+    from django.contrib.auth.models import Group
+    from django.db import transaction
+
+    from users.models import Role
+
+    for group_name in ALL_GROUPS:
+        group = Group.objects.filter(name=group_name).first()
+        role = Role.objects.filter(name=group_name).first()
+
+        if role is None:
+            permissions = (
+                list(group.permissions.all())
+                if group is not None
+                else _resolve_group_permissions(group_name)
+            )
+            description = ROLE_DESCRIPTIONS.get(group_name, {}).get("description", "")
+            with transaction.atomic():
+                role = Role.objects.create(
+                    name=group_name,
+                    description=description,
+                )
+                role.permissions.set(permissions)
+                role.save()
+        elif role.is_active:
+            # Mantiene el grupo sincronizado con el rol existente sin tocar
+            # los permisos configurados en el propio rol.
+            role.sync_group()
 
 
 def user_in_group(user, group_name):

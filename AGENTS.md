@@ -88,7 +88,7 @@ Funcionalidades:
 
 ## 6. JavaScript y funcionalidades existentes
 - Revisar los helpers existentes antes de crear otros.
-- Comprobar dependencias entre global.js, common.js, grid-utils.js y grid.js.
+- Comprobar dependencias entre global.js, common.js y grid-utils.js.
 - Mantener compatibilidad con las funciones globales existentes.
 - No duplicar funcionalidades ya implementadas.
 

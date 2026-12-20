@@ -17,6 +17,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from billing.models import BusinessProfile
+from core.utils import (
+    parse_days_ago,
+    parse_finite_decimal,
+    parse_optional_id,
+    parse_pagination,
+)
 from users.utils import (
     has_valid_role,
     user_can_add_inventory_movement,
@@ -90,30 +96,6 @@ def parse_date_range(request):
         except ValueError:
             pass
     return start, end
-
-
-def parse_pagination(request):
-    """Obtiene page y limit desde GET, convirtiendo offset de GridJS a page."""
-    try:
-        limit = int(request.GET.get("limit", 25) or 25)
-    except ValueError:
-        limit = 25
-    if limit < 0:
-        limit = 25
-
-    offset = request.GET.get("offset")
-    if offset is not None:
-        try:
-            offset_val = int(offset)
-            page = (offset_val // limit) + 1 if limit > 0 else 1
-        except (ValueError, ZeroDivisionError):
-            page = 1
-    else:
-        try:
-            page = int(request.GET.get("page", 1) or 1)
-        except ValueError:
-            page = 1
-    return page, limit
 
 
 # ==========================
@@ -287,7 +269,7 @@ def print_order(request, order_id):
 @user_passes_test(has_valid_role)
 def order_history(request):
     """Muestra comandas de un día específico."""
-    days_ago = int(request.GET.get("days_ago", 0))
+    days_ago = parse_days_ago(request.GET.get("days_ago"))
     target_date = timezone.localdate() - timedelta(days=days_ago)
     start, end = get_local_day_range(target_date)
 
@@ -560,7 +542,7 @@ def parse_daily_report_amounts(post):
 @user_passes_test(user_can_view_sales_report)
 def daily_report(request):
     """Reporte diario de ventas con gastos, créditos y pagos."""
-    days_ago = int(request.GET.get("days_ago", 0))
+    days_ago = parse_days_ago(request.GET.get("days_ago"))
     target_date = timezone.localdate() - timedelta(days=days_ago)
 
     if request.method == "POST":
@@ -630,7 +612,7 @@ def daily_report(request):
 @user_passes_test(user_can_view_sales_report)
 def print_daily_report(request):
     """Vista imprimible del reporte diario (carta o rollo de 58mm)."""
-    days_ago = int(request.GET.get("days_ago", 0))
+    days_ago = parse_days_ago(request.GET.get("days_ago"))
     target_date = timezone.localdate() - timedelta(days=days_ago)
     print_format = request.GET.get("format", "carta")
     if print_format not in ("carta", "58mm"):
@@ -672,7 +654,7 @@ def daily_report_pdf(request):
         )
         return redirect("daily_report")
 
-    days_ago = int(request.GET.get("days_ago", 0))
+    days_ago = parse_days_ago(request.GET.get("days_ago"))
     target_date = timezone.localdate() - timedelta(days=days_ago)
     context = get_daily_report_context(request, target_date)
     context["pdf_mode"] = True
@@ -705,9 +687,14 @@ def inventory_movement(request):
                 if not found_str:
                     continue
                 try:
-                    found_qty = Decimal(found_str)
-                except Exception:
+                    found_qty = parse_finite_decimal(found_str)
+                except ValueError:
                     messages.error(request, f" Valor inválido para {ing.name}.")
+                    continue
+                if found_qty < 0:
+                    messages.error(
+                        request, f" La cantidad de {ing.name} no puede ser negativa."
+                    )
                     continue
                 diff = found_qty - ing.stock_quantity
                 if diff != 0:
@@ -725,164 +712,113 @@ def inventory_movement(request):
     return render(request, "inventory/inventory.html", {"ingredients": ingredients})
 
 
-@login_required
-@user_passes_test(user_can_add_inventory_movement)
-def purchase_ingredients(request):
-    """Registra compras de ingredientes."""
-    ingredients = Ingredient.objects.all().order_by("warehouse", "name")
-
-    if request.method == "POST":
-        count = 0
-        with transaction.atomic():
-            for ing in ingredients:
-                qty_str = request.POST.get(f"purchase_{ing.id}")
-                if not qty_str:
-                    continue
-                try:
-                    qty = Decimal(qty_str)
-                except Exception:
-                    messages.error(request, f" Cantidad inválida para {ing.name}.")
-                    continue
-                if qty > 0:
-                    IngredientMovement.objects.create(
-                        ingredient=ing,
-                        quantity=qty,
-                        user=request.user,
-                        reason="Compra de ingredientes",
-                    )
-                    count += 1
-        (
-            messages.success(request, f" {count} compras registradas.")
-            if count
-            else messages.info(request, " No se registró ninguna compra.")
-        )
-        return redirect("purchase_ingredients")
-
-    return render(
-        request, "inventory/purchase_ingredients.html", {"ingredients": ingredients}
-    )
-
-
 def _parse_factor(request):
-    """Lee el factor del POST y devuelve None si no es un número mayor a cero."""
+    """Lee el factor del POST y devuelve None si no es un número finito mayor a cero."""
     try:
-        factor = Decimal(request.POST.get("factor", "1"))
-    except (InvalidOperation, TypeError, ValueError):
+        factor = parse_finite_decimal(request.POST.get("factor", "1"))
+    except ValueError:
         return None
     return factor if factor > 0 else None
 
 
 def _apply_recipe_conversion(request, recipe, factor, create_report=False, notes=""):
-    """Aplica una receta validando todo el stock antes de mover inventario.
+    """Aplica una receta de forma atómica y con descuento condicional de stock.
 
     Devuelve un mensaje de error, o None si la conversión se aplicó completa.
     """
-    items = list(recipe.items.select_related("ingredient"))
-    ingredients_by_id = {}
-    required = {}
-    for item in items:
-        ingredients_by_id[item.ingredient_id] = item.ingredient
-        if item.is_input:
-            qty = item.quantity * factor
-            required[item.ingredient_id] = (
-                required.get(item.ingredient_id, Decimal("0")) + qty
-            )
-
-    for ingredient_id, qty in required.items():
-        ingredient = ingredients_by_id[ingredient_id]
-        if ingredient.stock_quantity < qty:
-            return (
-                f"Stock insuficiente para {ingredient.name}. "
-                f"Tienes {ingredient.stock_quantity} {ingredient.unit}."
-            )
-
     raw_materials_used = []
     products_created = []
     total_produced = Decimal("0")
 
-    with transaction.atomic():
-        for item in items:
-            qty = item.quantity * factor
-            if item.is_input:
-                IngredientMovement.objects.create(
-                    ingredient=item.ingredient,
-                    quantity=-qty,
-                    user=request.user,
-                    reason=f"Conversión: {recipe.name} (entrada)",
-                )
-                raw_materials_used.append(
-                    {
-                        "id": item.ingredient.id,
-                        "name": item.ingredient.name,
-                        "quantity": float(qty),
-                        "unit": item.ingredient.unit,
-                    }
-                )
-            else:
-                IngredientMovement.objects.create(
-                    ingredient=item.ingredient,
-                    quantity=qty,
-                    user=request.user,
-                    reason=f"Conversión: {recipe.name} (salida)",
-                )
-                products_created.append(
-                    {
-                        "id": item.ingredient.id,
-                        "name": item.ingredient.name,
-                        "quantity": float(qty),
-                        "unit": item.ingredient.unit,
-                    }
-                )
-                total_produced += qty
+    try:
+        with transaction.atomic():
+            items = list(recipe.items.select_related("ingredient"))
+            required = {}
+            for item in items:
+                if item.is_input:
+                    qty = item.quantity * factor
+                    required[item.ingredient_id] = (
+                        required.get(item.ingredient_id, Decimal("0")) + qty
+                    )
 
-        if create_report:
-            RecipeExecutionReport.objects.create(
-                recipe=recipe,
-                is_manual=False,
-                quantity_produced=total_produced,
-                raw_materials_used=raw_materials_used,
-                products_created=products_created,
-                notes=notes,
-                created_by=request.user,
-            )
+            # Actualiza stock con una condición en la misma transacción para
+            # evitar carreras entre conversiones simultáneas.
+            for ingredient_id, qty in required.items():
+                updated = Ingredient.objects.filter(
+                    pk=ingredient_id, stock_quantity__gte=qty
+                ).update(stock_quantity=F("stock_quantity") - qty)
+                if not updated:
+                    ingredient = Ingredient.objects.filter(pk=ingredient_id).first()
+                    name = ingredient.name if ingredient else "ingrediente"
+                    available = (
+                        ingredient.stock_quantity if ingredient else "?"
+                    )
+                    unit = ingredient.unit if ingredient else ""
+                    raise ValueError(
+                        f"Stock insuficiente para {name}. "
+                        f"Tienes {available} {unit}."
+                    )
+
+            movements = []
+            for item in items:
+                qty = item.quantity * factor
+                if item.is_input:
+                    movements.append(
+                        IngredientMovement(
+                            ingredient=item.ingredient,
+                            quantity=-qty,
+                            user=request.user,
+                            reason=f"Conversión: {recipe.name} (entrada)",
+                        )
+                    )
+                    raw_materials_used.append(
+                        {
+                            "id": item.ingredient.id,
+                            "name": item.ingredient.name,
+                            "quantity": float(qty),
+                            "unit": item.ingredient.unit,
+                        }
+                    )
+                else:
+                    Ingredient.objects.filter(pk=item.ingredient_id).update(
+                        stock_quantity=F("stock_quantity") + qty
+                    )
+                    movements.append(
+                        IngredientMovement(
+                            ingredient=item.ingredient,
+                            quantity=qty,
+                            user=request.user,
+                            reason=f"Conversión: {recipe.name} (salida)",
+                        )
+                    )
+                    products_created.append(
+                        {
+                            "id": item.ingredient.id,
+                            "name": item.ingredient.name,
+                            "quantity": float(qty),
+                            "unit": item.ingredient.unit,
+                        }
+                    )
+                    total_produced += qty
+
+            # bulk_create evita que IngredientMovement.save() aplique el stock
+            # una segunda vez; los ajustes ya se hicieron arriba.
+            IngredientMovement.objects.bulk_create(movements)
+
+            if create_report:
+                RecipeExecutionReport.objects.create(
+                    recipe=recipe,
+                    is_manual=False,
+                    quantity_produced=total_produced,
+                    raw_materials_used=raw_materials_used,
+                    products_created=products_created,
+                    notes=notes,
+                    created_by=request.user,
+                )
+    except ValueError as exc:
+        return str(exc)
 
     return None
-
-
-@login_required
-@user_passes_test(user_can_use_food_converter)
-def food_converter(request):
-    """Conversor de alimentos por receta: transforma ingredientes crudos en productos procesados."""
-    ingredients = Ingredient.objects.all().order_by("name")
-    recipes = FoodRecipe.objects.filter(is_active=True)
-
-    if request.method == "POST":
-        factor = _parse_factor(request)
-        if factor is None:
-            messages.error(request, " El factor debe ser un número mayor a cero.")
-            return redirect("food_converter")
-
-        try:
-            recipe = FoodRecipe.objects.get(
-                id=request.POST.get("recipe"), is_active=True
-            )
-        except (FoodRecipe.DoesNotExist, ValueError):
-            messages.error(request, " Receta no encontrada.")
-            return redirect("food_converter")
-
-        error = _apply_recipe_conversion(request, recipe, factor)
-        if error:
-            messages.error(request, f" {error}")
-            return redirect("food_converter")
-
-        messages.success(request, f" Conversión '{recipe.name}' aplicada exitosamente.")
-        return redirect("food_converter")
-
-    return render(
-        request,
-        "inventory/food_converter.html",
-        {"ingredients": ingredients, "recipes": recipes},
-    )
 
 
 @login_required
@@ -1091,8 +1027,8 @@ def manual_converter(request):
             row_id = key.replace("ing_", "")
             try:
                 ing_id = int(value)
-                qty = Decimal(request.POST.get(f"qty_{row_id}", "0"))
-            except (InvalidOperation, TypeError, ValueError):
+                qty = parse_finite_decimal(request.POST.get(f"qty_{row_id}", "0"))
+            except ValueError:
                 continue
             direction = request.POST.get(f"dir_{row_id}", "")
             if qty <= 0:
@@ -1112,78 +1048,102 @@ def manual_converter(request):
             messages.error(request, " Debes agregar al menos un ingrediente de salida.")
             return redirect("manual_converter")
 
-        ingredients_by_id = {
-            ing.id: ing
-            for ing in Ingredient.objects.filter(id__in=set(inputs) | set(outputs))
-        }
+        raw_materials_used = []
+        products_created = []
+        total_produced = Decimal("0")
 
-        for ing_id, qty in inputs.items():
-            ing = ingredients_by_id.get(ing_id)
-            if not ing:
-                continue
-            if ing.stock_quantity < qty:
-                messages.error(
-                    request,
-                    f" Stock insuficiente para {ing.name}. "
-                    f"Tienes {ing.stock_quantity} {ing.unit}.",
+        try:
+            with transaction.atomic():
+                ingredients_by_id = {
+                    ing.id: ing
+                    for ing in Ingredient.objects.filter(
+                        id__in=set(inputs) | set(outputs)
+                    )
+                }
+
+                for ing_id, qty in inputs.items():
+                    ing = ingredients_by_id.get(ing_id)
+                    if not ing:
+                        continue
+                    updated = Ingredient.objects.filter(
+                        pk=ing_id, stock_quantity__gte=qty
+                    ).update(stock_quantity=F("stock_quantity") - qty)
+                    if not updated:
+                        ingredient = Ingredient.objects.filter(pk=ing_id).first()
+                        available = (
+                            ingredient.stock_quantity if ingredient else "?"
+                        )
+                        unit = ingredient.unit if ingredient else ""
+                        raise ValueError(
+                            f"Stock insuficiente para {ing.name}. "
+                            f"Tienes {available} {unit}."
+                        )
+
+                movements = []
+                for ing_id, qty in inputs.items():
+                    ing = ingredients_by_id.get(ing_id)
+                    if not ing:
+                        continue
+
+                    movements.append(
+                        IngredientMovement(
+                            ingredient=ing,
+                            quantity=-qty,
+                            user=request.user,
+                            reason="Conversión manual (entrada)",
+                        )
+                    )
+                    raw_materials_used.append(
+                        {
+                            "id": ing.id,
+                            "name": ing.name,
+                            "quantity": float(qty),
+                            "unit": ing.unit,
+                        }
+                    )
+
+                for ing_id, qty in outputs.items():
+                    ing = ingredients_by_id.get(ing_id)
+                    if not ing:
+                        continue
+
+                    Ingredient.objects.filter(pk=ing_id).update(
+                        stock_quantity=F("stock_quantity") + qty
+                    )
+                    movements.append(
+                        IngredientMovement(
+                            ingredient=ing,
+                            quantity=qty,
+                            user=request.user,
+                            reason="Conversión manual (salida)",
+                        )
+                    )
+                    products_created.append(
+                        {
+                            "id": ing.id,
+                            "name": ing.name,
+                            "quantity": float(qty),
+                            "unit": ing.unit,
+                        }
+                    )
+                    total_produced += qty
+
+                # bulk_create evita que IngredientMovement.save() aplique el
+                # stock una segunda vez; los ajustes ya se hicieron arriba.
+                IngredientMovement.objects.bulk_create(movements)
+
+                RecipeExecutionReport.objects.create(
+                    recipe=None,
+                    is_manual=True,
+                    quantity_produced=total_produced,
+                    raw_materials_used=raw_materials_used,
+                    products_created=products_created,
+                    notes=request.POST.get("notes", ""),
+                    created_by=request.user,
                 )
-                return redirect("manual_converter")
-
-        with transaction.atomic():
-            raw_materials_used = []
-            products_created = []
-            total_produced = Decimal("0")
-
-            for ing_id, qty in inputs.items():
-                ing = ingredients_by_id.get(ing_id)
-                if not ing:
-                    continue
-
-                IngredientMovement.objects.create(
-                    ingredient=ing,
-                    quantity=-qty,
-                    user=request.user,
-                    reason="Conversión manual (entrada)",
-                )
-                raw_materials_used.append(
-                    {
-                        "id": ing.id,
-                        "name": ing.name,
-                        "quantity": float(qty),
-                        "unit": ing.unit,
-                    }
-                )
-
-            for ing_id, qty in outputs.items():
-                ing = ingredients_by_id.get(ing_id)
-                if not ing:
-                    continue
-
-                IngredientMovement.objects.create(
-                    ingredient=ing,
-                    quantity=qty,
-                    user=request.user,
-                    reason="Conversión manual (salida)",
-                )
-                products_created.append(
-                    {
-                        "id": ing.id,
-                        "name": ing.name,
-                        "quantity": float(qty),
-                        "unit": ing.unit,
-                    }
-                )
-                total_produced += qty
-
-            RecipeExecutionReport.objects.create(
-                recipe=None,
-                is_manual=True,
-                quantity_produced=total_produced,
-                raw_materials_used=raw_materials_used,
-                products_created=products_created,
-                notes=request.POST.get("notes", ""),
-                created_by=request.user,
-            )
+        except ValueError as exc:
+            messages.error(request, f" {exc}")
+            return redirect("manual_converter")
 
         messages.success(request, " Conversión manual aplicada exitosamente.")
         return redirect("manual_converter")
@@ -1221,7 +1181,11 @@ def food_recipe_create(request):
             messages.error(request, " Ya existe una receta con ese nombre.")
             return redirect("food_recipe_create")
 
-        recipe = FoodRecipe.objects.create(name=name, description=description)
+        try:
+            recipe = FoodRecipe.objects.create(name=name, description=description)
+        except IntegrityError:
+            messages.error(request, " Ya existe una receta con ese nombre.")
+            return redirect("food_recipe_create")
 
         with transaction.atomic():
             for key, value in request.POST.items():
@@ -1231,7 +1195,7 @@ def food_recipe_create(request):
                         row_id = int(parts[0])
                         ing_id = int(value)
                         qty_key = f"qty_{row_id}"
-                        qty = Decimal(request.POST.get(qty_key, "0"))
+                        qty = parse_finite_decimal(request.POST.get(qty_key, "0"))
                         if qty <= 0 or not ing_id:
                             continue
                     except (ValueError, IndexError):
@@ -1294,7 +1258,11 @@ def food_recipe_edit(request, recipe_id):
         recipe.name = name
         recipe.description = description
         recipe.is_active = is_active
-        recipe.save()
+        try:
+            recipe.save()
+        except IntegrityError:
+            messages.error(request, " Ya existe otra receta con ese nombre.")
+            return redirect("food_recipe_edit", recipe_id)
 
         recipe.items.all().delete()
 
@@ -1306,7 +1274,7 @@ def food_recipe_edit(request, recipe_id):
                         row_id = int(parts[0])
                         ing_id = int(value)
                         qty_key = f"qty_{row_id}"
-                        qty = Decimal(request.POST.get(qty_key, "0"))
+                        qty = parse_finite_decimal(request.POST.get(qty_key, "0"))
                         if qty <= 0 or not ing_id:
                             continue
                     except (ValueError, IndexError):
@@ -1407,11 +1375,11 @@ def export_inventory_csv(request):
 def report_orders(request):
     """Reporte de comandas por rango de fechas."""
     start, end = parse_date_range(request)
-    table = request.GET.get("table", None)
+    table = parse_optional_id(request.GET.get("table"))
     items = None
     if table:
         items = OrderItem.objects.filter(
-            order__created_at__range=(start, end), order__table=table
+            order__created_at__range=(start, end), order__table_id=table
         ).select_related("order", "product", "order__table", "order__user")
     else:
         items = OrderItem.objects.filter(
@@ -1429,6 +1397,7 @@ def report_orders(request):
             "end": end,
             "tables": tables,
             "table": table,
+            "selected_table_id": table,
             "total": total,
         },
     )
@@ -1439,11 +1408,11 @@ def report_orders(request):
 def export_orders_csv(request):
     """Exporta las comandas a CSV."""
     start, end = parse_date_range(request)
-    table = request.GET.get("table")
+    table = parse_optional_id(request.GET.get("table"))
     items = None
     if table:
         items = OrderItem.objects.filter(
-            order__created_at__range=(start, end), order__table=table
+            order__created_at__range=(start, end), order__table_id=table
         ).select_related("order", "product", "order__table", "order__user")
     else:
         items = OrderItem.objects.filter(
@@ -1927,7 +1896,7 @@ def api_sales_by_product(request):
 def api_orders_report(request):
     """API JSON: Reporte de comandas con paginación."""
     start, end = parse_date_range(request)
-    table_id = request.GET.get("table")
+    table_id = parse_optional_id(request.GET.get("table"))
 
     queryset = (
         OrderItem.objects.filter(order__created_at__range=(start, end))
@@ -2185,10 +2154,12 @@ def category_list(request):
 def category_create(request):
     """Crea una nueva categoría de producto."""
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
 
         if not name:
             messages.error(request, " El nombre de la categoría es obligatorio.")
+        elif ProductCategory.objects.filter(name__iexact=name).exists():
+            messages.error(request, " Ya existe una categoría con ese nombre.")
         else:
             try:
                 category = ProductCategory.objects.create(name=name)
@@ -2196,8 +2167,8 @@ def category_create(request):
                     request, f" Categoría '{category.name}' creada exitosamente."
                 )
                 return redirect("category_list")
-            except Exception as e:
-                messages.error(request, f" Error al crear categoría: {e}")
+            except IntegrityError:
+                messages.error(request, " Ya existe una categoría con ese nombre.")
 
     return render(request, "menu/category_form.html", {"title": "Crear Categoría"})
 
@@ -2209,10 +2180,16 @@ def category_edit(request, category_id):
     category = get_object_or_404(ProductCategory, id=category_id)
 
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
 
         if not name:
             messages.error(request, " El nombre de la categoría es obligatorio.")
+        elif (
+            ProductCategory.objects.filter(name__iexact=name)
+            .exclude(pk=category.pk)
+            .exists()
+        ):
+            messages.error(request, " Ya existe una categoría con ese nombre.")
         else:
             try:
                 category.name = name
@@ -2221,8 +2198,8 @@ def category_edit(request, category_id):
                     request, f" Categoría '{category.name}' actualizada exitosamente."
                 )
                 return redirect("category_list")
-            except Exception as e:
-                messages.error(request, f" Error al actualizar categoría: {e}")
+            except IntegrityError:
+                messages.error(request, " Ya existe una categoría con ese nombre.")
 
     return render(
         request,
@@ -2271,7 +2248,20 @@ def category_restore(request, category_id):
     if not category.is_deleted:
         messages.warning(request, " La categoría no está eliminada.")
         return redirect("category_list")
-    category.restore()
+    if ProductCategory.objects.filter(name__iexact=category.name).exists():
+        messages.error(
+            request,
+            " Ya existe una categoría activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("category_list")
+    try:
+        category.restore()
+    except IntegrityError:
+        messages.error(
+            request,
+            " Ya existe una categoría activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("category_list")
     messages.success(request, f" Categoría '{category.name}' restaurada exitosamente.")
     return redirect("category_list")
 
@@ -2294,12 +2284,14 @@ def dispatch_area_list(request):
 def dispatch_area_create(request):
     """Crea una nueva área de despacho."""
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
 
         if not name:
             messages.error(
                 request, " El nombre del área de despacho es obligatorio."
             )  # noqa: E501
+        elif DispatchArea.objects.filter(name__iexact=name).exists():
+            messages.error(request, " Ya existe un área de despacho con ese nombre.")
         else:
             try:
                 area = DispatchArea.objects.create(name=name)
@@ -2308,10 +2300,10 @@ def dispatch_area_create(request):
                     f" Área de despacho '{area.name}' creada exitosamente.",
                 )
                 return redirect("dispatch_area_list")
-            except Exception as e:
+            except IntegrityError:
                 messages.error(
-                    request, f" Error al crear área de despacho: {e}"
-                )  # noqa: E501
+                    request, " Ya existe un área de despacho con ese nombre."
+                )
 
     return render(
         request,
@@ -2327,12 +2319,18 @@ def dispatch_area_edit(request, area_id):
     area = get_object_or_404(DispatchArea, id=area_id)
 
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
 
         if not name:
             messages.error(
                 request, " El nombre del área de despacho es obligatorio."
             )  # noqa: E501
+        elif (
+            DispatchArea.objects.filter(name__iexact=name)
+            .exclude(pk=area.pk)
+            .exists()
+        ):
+            messages.error(request, " Ya existe un área de despacho con ese nombre.")
         else:
             try:
                 area.name = name
@@ -2342,10 +2340,10 @@ def dispatch_area_edit(request, area_id):
                     f" Área de despacho '{area.name}' actualizada exitosamente.",
                 )
                 return redirect("dispatch_area_list")
-            except Exception as e:
+            except IntegrityError:
                 messages.error(
-                    request, f" Error al actualizar área de despacho: {e}"
-                )  # noqa: E501
+                    request, " Ya existe un área de despacho con ese nombre."
+                )
 
     return render(
         request,
@@ -2395,7 +2393,20 @@ def dispatch_area_restore(request, area_id):
     if not area.is_deleted:
         messages.warning(request, " El área de despacho no está eliminada.")
         return redirect("dispatch_area_list")
-    area.restore()
+    if DispatchArea.objects.filter(name__iexact=area.name).exists():
+        messages.error(
+            request,
+            " Ya existe un área de despacho activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("dispatch_area_list")
+    try:
+        area.restore()
+    except IntegrityError:
+        messages.error(
+            request,
+            " Ya existe un área de despacho activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("dispatch_area_list")
     messages.success(
         request, f" Área de despacho '{area.name}' restaurada exitosamente."
     )
@@ -2485,7 +2496,20 @@ def table_management_restore(request, table_id):
     if not table.is_deleted:
         messages.warning(request, " La mesa no está eliminada.")
         return redirect("table_management_list")
-    table.restore()
+    if Table.objects.filter(name__iexact=table.name).exists():
+        messages.error(
+            request,
+            " Ya existe una mesa activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("table_management_list")
+    try:
+        table.restore()
+    except IntegrityError:
+        messages.error(
+            request,
+            " Ya existe una mesa activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("table_management_list")
     messages.success(request, f" Mesa '{table.name}' restaurada exitosamente.")
     return redirect("table_management_list")
 
@@ -2616,13 +2640,15 @@ def ingredient_create(request):
     warehouses = Warehouse.objects.all().order_by("name")
 
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
         unit = request.POST.get("unit")
         ingredient_type = request.POST.get("ingredient_type")
         warehouse_id = request.POST.get("warehouse") or None
 
         if not name or not unit or not ingredient_type:
             messages.error(request, " Nombre, unidad y tipo son obligatorios.")
+        elif Ingredient.objects.filter(name__iexact=name).exists():
+            messages.error(request, " Ya existe un ingrediente con ese nombre.")
         else:
             try:
                 ingredient = Ingredient.objects.create(
@@ -2635,8 +2661,8 @@ def ingredient_create(request):
                     request, f" Ingrediente '{ingredient.name}' creado exitosamente."
                 )
                 return redirect("ingredient_list")
-            except Exception as e:
-                messages.error(request, f" Error al crear ingrediente: {e}")
+            except IntegrityError:
+                messages.error(request, " Ya existe un ingrediente con ese nombre.")
 
     return render(
         request,
@@ -2658,13 +2684,19 @@ def ingredient_edit(request, ingredient_id):
     warehouses = Warehouse.objects.all().order_by("name")
 
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
         unit = request.POST.get("unit")
         ingredient_type = request.POST.get("ingredient_type")
         warehouse_id = request.POST.get("warehouse") or None
 
         if not name or not unit or not ingredient_type:
             messages.error(request, " Nombre, unidad y tipo son obligatorios.")
+        elif (
+            Ingredient.objects.filter(name__iexact=name)
+            .exclude(pk=ingredient.pk)
+            .exists()
+        ):
+            messages.error(request, " Ya existe un ingrediente con ese nombre.")
         else:
             try:
                 ingredient.name = name
@@ -2677,8 +2709,8 @@ def ingredient_edit(request, ingredient_id):
                     f" Ingrediente '{ingredient.name}' actualizado exitosamente.",
                 )
                 return redirect("ingredient_list")
-            except Exception as e:
-                messages.error(request, f" Error al actualizar ingrediente: {e}")
+            except IntegrityError:
+                messages.error(request, " Ya existe un ingrediente con ese nombre.")
 
     return render(
         request,
@@ -2735,7 +2767,20 @@ def ingredient_restore(request, ingredient_id):
     if not ingredient.is_deleted:
         messages.warning(request, " El ingrediente no está eliminado.")
         return redirect("ingredient_list")
-    ingredient.restore()
+    if Ingredient.objects.filter(name__iexact=ingredient.name).exists():
+        messages.error(
+            request,
+            " Ya existe un ingrediente activo con ese nombre; renómbralo antes de restaurar.",
+        )
+        return redirect("ingredient_list")
+    try:
+        ingredient.restore()
+    except IntegrityError:
+        messages.error(
+            request,
+            " Ya existe un ingrediente activo con ese nombre; renómbralo antes de restaurar.",
+        )
+        return redirect("ingredient_list")
     messages.success(
         request, f" Ingrediente '{ingredient.name}' restaurado exitosamente."
     )
@@ -2760,9 +2805,11 @@ def warehouse_list(request):
 def warehouse_create(request):
     """Crea una nueva bodega."""
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
         if not name:
             messages.error(request, " El nombre es obligatorio.")
+        elif Warehouse.objects.filter(name__iexact=name).exists():
+            messages.error(request, " Ya existe una bodega con ese nombre.")
         else:
             try:
                 warehouse = Warehouse.objects.create(name=name)
@@ -2770,8 +2817,8 @@ def warehouse_create(request):
                     request, f" Bodega '{warehouse.name}' creada exitosamente."
                 )
                 return redirect("warehouse_list")
-            except Exception as e:
-                messages.error(request, f" Error al crear bodega: {e}")
+            except IntegrityError:
+                messages.error(request, " Ya existe una bodega con ese nombre.")
     return render(request, "inventory/warehouse_form.html", {"title": "Crear Bodega"})
 
 
@@ -2781,9 +2828,15 @@ def warehouse_edit(request, warehouse_id):
     """Edita una bodega existente."""
     warehouse = get_object_or_404(Warehouse, id=warehouse_id)
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
         if not name:
             messages.error(request, " El nombre es obligatorio.")
+        elif (
+            Warehouse.objects.filter(name__iexact=name)
+            .exclude(pk=warehouse.pk)
+            .exists()
+        ):
+            messages.error(request, " Ya existe una bodega con ese nombre.")
         else:
             try:
                 warehouse.name = name
@@ -2793,8 +2846,8 @@ def warehouse_edit(request, warehouse_id):
                     f" Bodega '{warehouse.name}' actualizada exitosamente.",
                 )
                 return redirect("warehouse_list")
-            except Exception as e:
-                messages.error(request, f" Error al actualizar bodega: {e}")
+            except IntegrityError:
+                messages.error(request, " Ya existe una bodega con ese nombre.")
     return render(
         request,
         "inventory/warehouse_form.html",
@@ -2836,7 +2889,20 @@ def warehouse_restore(request, warehouse_id):
     if not warehouse.is_deleted:
         messages.warning(request, " La bodega no está eliminada.")
         return redirect("warehouse_list")
-    warehouse.restore()
+    if Warehouse.objects.filter(name__iexact=warehouse.name).exists():
+        messages.error(
+            request,
+            " Ya existe una bodega activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("warehouse_list")
+    try:
+        warehouse.restore()
+    except IntegrityError:
+        messages.error(
+            request,
+            " Ya existe una bodega activa con ese nombre; renómbrala antes de restaurar.",
+        )
+        return redirect("warehouse_list")
     messages.success(request, f" Bodega '{warehouse.name}' restaurada exitosamente.")
     return redirect("warehouse_list")
 
@@ -3221,6 +3287,9 @@ def invoice_table(request, table_id):
         )
 
     payment_type = request.POST.get("payment_type", "PENDIENTE")
+    if payment_type not in dict(Invoice.PAYMENT_TYPES):
+        messages.error(request, " Tipo de pago inválido.")
+        return redirect("table_orders", table_id=table.id)
 
     if not is_cashier and payment_type != "PENDIENTE":
         messages.error(request, " Solo un cajero puede procesar el cobro.")
@@ -3445,7 +3514,10 @@ def update_invoice_payment(request, invoice_id):
     if request.method == "POST":
         payment_type = request.POST.get("payment_type", "EFECTIVO")
 
-        if payment_type == "PENDIENTE":
+        if (
+            payment_type not in dict(Invoice.PAYMENT_TYPES)
+            or payment_type == "PENDIENTE"
+        ):
             messages.error(request, " Debe seleccionar un tipo de pago valido.")
             return redirect("update_invoice_payment", invoice_id=invoice_id)
 
@@ -3777,9 +3849,14 @@ def cash_register_open(request):
     """Abre un nuevo turno de caja."""
     if request.method == "POST":
         try:
-            opening_amount = Decimal(request.POST.get("opening_amount", "0"))
-        except (InvalidOperation, TypeError, ValueError):
+            opening_amount = parse_finite_decimal(
+                request.POST.get("opening_amount", "0")
+            )
+        except ValueError:
             messages.error(request, " Monto de apertura inválido.")
+            return redirect("cash_register_open")
+        if opening_amount < 0:
+            messages.error(request, " El monto de apertura no puede ser negativo.")
             return redirect("cash_register_open")
 
         try:
@@ -3885,9 +3962,14 @@ def cash_register_close(request, register_id):
 
     if request.method == "POST":
         try:
-            closing_amount = Decimal(request.POST.get("closing_amount", "0"))
-        except (InvalidOperation, TypeError, ValueError):
+            closing_amount = parse_finite_decimal(
+                request.POST.get("closing_amount", "0")
+            )
+        except ValueError:
             messages.error(request, " Monto de cierre inválido.")
+            return redirect("cash_register_close", register_id=register_id)
+        if closing_amount < 0:
+            messages.error(request, " El monto de cierre no puede ser negativo.")
             return redirect("cash_register_close", register_id=register_id)
 
         notes = request.POST.get("notes", "").strip()
@@ -4022,9 +4104,9 @@ def purchase_create(request):
             item_name = str(item_data.get("name", "")).strip() or "Ingrediente"
 
             try:
-                qty = Decimal(str(item_data.get("qty", "0")))
-                unit_cost = Decimal(str(item_data.get("unit_cost", "0")))
-            except (InvalidOperation, TypeError, ValueError):
+                qty = parse_finite_decimal(item_data.get("qty", "0"))
+                unit_cost = parse_finite_decimal(item_data.get("unit_cost", "0"))
+            except ValueError:
                 errors.append(f"{item_name}: cantidad o costo inválido.")
                 continue
 
@@ -4232,28 +4314,7 @@ def api_purchases(request):
                 sort_field = f"-{sort_field}"
             queryset = queryset.order_by(sort_field)
 
-    try:
-        page = int(request.GET.get("page", 1))
-        limit = int(request.GET.get("limit", 25))
-    except ValueError:
-        page = 1
-        limit = 25
-
-    if limit == 0:
-        items = list(
-            queryset.values(
-                "id",
-                "supplier__name",
-                "warehouse__name",
-                "purchase_type",
-                "total_amount",
-                "status",
-                "order_date",
-                "created_at",
-            )
-        )
-        return JsonResponse({"count": len(items), "results": items})
-
+    page, limit = parse_pagination(request)
     start = (page - 1) * limit
     end = start + limit
     items = list(
@@ -4304,6 +4365,7 @@ def supplier_list(request):
 def supplier_create(request):
     """Crea un nuevo proveedor."""
     if request.method == "POST":
+        is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
         name = request.POST.get("name", "").strip()
         contact_name = request.POST.get("contact_name", "").strip()
         phone = request.POST.get("phone", "").strip()
@@ -4311,22 +4373,35 @@ def supplier_create(request):
         address = request.POST.get("address", "").strip()
 
         if not name:
-            messages.error(request, " El nombre del proveedor es requerido.")
+            error = "El nombre del proveedor es requerido."
+            if is_ajax:
+                return JsonResponse({"success": False, "error": error}, status=400)
+            messages.error(request, f" {error}")
             return redirect("supplier_create")
 
         if Supplier.objects.filter(name__iexact=name).exists():
-            messages.error(request, " Ya existe un proveedor con ese nombre.")
+            error = "Ya existe un proveedor con ese nombre."
+            if is_ajax:
+                return JsonResponse({"success": False, "error": error}, status=400)
+            messages.error(request, f" {error}")
             return redirect("supplier_create")
 
-        supplier = Supplier.objects.create(
-            name=name,
-            contact_name=contact_name,
-            phone=phone,
-            email=email,
-            address=address,
-        )
+        try:
+            supplier = Supplier.objects.create(
+                name=name,
+                contact_name=contact_name,
+                phone=phone,
+                email=email,
+                address=address,
+            )
+        except IntegrityError:
+            error = "Ya existe un proveedor con ese nombre."
+            if is_ajax:
+                return JsonResponse({"success": False, "error": error}, status=400)
+            messages.error(request, f" {error}")
+            return redirect("supplier_create")
 
-        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        if is_ajax:
             return JsonResponse(
                 {
                     "success": True,
@@ -4372,7 +4447,11 @@ def supplier_edit(request, supplier_id):
         supplier.phone = phone
         supplier.email = email
         supplier.address = address
-        supplier.save()
+        try:
+            supplier.save()
+        except IntegrityError:
+            messages.error(request, " Ya existe un proveedor con ese nombre.")
+            return redirect("supplier_edit", supplier_id=supplier_id)
 
         messages.success(
             request, f" Proveedor '{supplier.name}' actualizado exitosamente."
@@ -4406,6 +4485,19 @@ def supplier_delete(request, supplier_id):
 def supplier_restore(request, supplier_id):
     """Restaura un proveedor eliminado."""
     supplier = get_object_or_404(Supplier.all_objects, id=supplier_id)
-    supplier.restore()
+    if Supplier.objects.filter(name__iexact=supplier.name).exists():
+        messages.error(
+            request,
+            " Ya existe un proveedor activo con ese nombre; renómbralo antes de restaurar.",
+        )
+        return redirect("supplier_list")
+    try:
+        supplier.restore()
+    except IntegrityError:
+        messages.error(
+            request,
+            " Ya existe un proveedor activo con ese nombre; renómbralo antes de restaurar.",
+        )
+        return redirect("supplier_list")
     messages.success(request, f" Proveedor '{supplier.name}' restaurado.")
     return redirect("supplier_list")

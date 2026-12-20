@@ -7,7 +7,7 @@ from .models import Role
 
 class RoleRenameTests(TestCase):
     def test_rename_keeps_group_users(self):
-        role = Role.objects.create(name="Cajero")
+        role = Role.objects.get(name="Cajero")
         group = Group.objects.get(name="Cajero")
         user = get_user_model().objects.create_user(username="c1", password="x")
         user.groups.add(group)

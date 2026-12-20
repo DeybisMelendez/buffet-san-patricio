@@ -41,28 +41,64 @@ class SoftDeleteModel(models.Model):
 
 
 class Table(SoftDeleteModel):
-    name = models.CharField(max_length=100, unique=True, verbose_name="Nombre")
+    name = models.CharField(max_length=100, verbose_name="Nombre")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_table_name",
+            )
+        ]
 
     def __str__(self):
         return f"Mesa {self.name}"
 
 
 class ProductCategory(SoftDeleteModel):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_productcategory_name",
+            )
+        ]
 
     def __str__(self):
         return self.name
 
 
 class DispatchArea(SoftDeleteModel):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_dispatcharea_name",
+            )
+        ]
 
     def __str__(self):
         return self.name
 
 
 class Warehouse(SoftDeleteModel):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_warehouse_name",
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -104,7 +140,7 @@ class Ingredient(SoftDeleteModel):
         ("und", "Unidades"),
     ]
 
-    name = models.CharField(max_length=255, unique=True, verbose_name="Nombre")
+    name = models.CharField(max_length=255, verbose_name="Nombre")
     ingredient_type = models.CharField(
         max_length=20,
         choices=INGREDIENT_TYPES,
@@ -120,6 +156,15 @@ class Ingredient(SoftDeleteModel):
     warehouse = models.ForeignKey(
         Warehouse, on_delete=models.SET_NULL, null=True, blank=True
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_ingredient_name",
+            )
+        ]
 
     def add_stock(self, amount):
         Ingredient.objects.filter(pk=self.pk).update(
@@ -152,7 +197,7 @@ class ProductIngredient(models.Model):
 
 
 class FoodRecipe(SoftDeleteModel):
-    name = models.CharField(max_length=255, unique=True, verbose_name="Nombre")
+    name = models.CharField(max_length=255, verbose_name="Nombre")
     description = models.TextField(blank=True, default="", verbose_name="Descripción")
     is_active = models.BooleanField(default=True, verbose_name="Activo")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -160,6 +205,13 @@ class FoodRecipe(SoftDeleteModel):
     class Meta:
         verbose_name = "Receta de Conversión"
         verbose_name_plural = "Recetas de Conversión"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_foodrecipe_name",
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -634,7 +686,7 @@ class DailyReportBalance(models.Model):
 
 
 class Supplier(SoftDeleteModel):
-    name = models.CharField(max_length=255, unique=True, verbose_name="Nombre")
+    name = models.CharField(max_length=255, verbose_name="Nombre")
     contact_name = models.CharField(
         max_length=255, blank=True, default="", verbose_name="Persona de contacto"
     )
@@ -649,6 +701,13 @@ class Supplier(SoftDeleteModel):
         verbose_name = "Proveedor"
         verbose_name_plural = "Proveedores"
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(is_deleted=False),
+                name="unique_active_supplier_name",
+            )
+        ]
 
     def __str__(self):
         return self.name
