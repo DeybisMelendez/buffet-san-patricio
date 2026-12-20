@@ -10,6 +10,7 @@ Permite:
 from datetime import timedelta
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
@@ -17,19 +18,35 @@ from django.utils import timezone
 class SingletonModel(models.Model):
     """Modelo que admite una única instancia (perfil único)."""
 
+    CACHE_TIMEOUT = 300
+
     class Meta:
         abstract = True
 
     @classmethod
+    def _cache_key(cls):
+        return f"singleton:{cls.__name__}:1"
+
+    @classmethod
     def get_solo(cls):
-        """Obtiene (o crea) la única instancia del perfil."""
-        obj, _created = cls.objects.get_or_create(pk=1)
+        """Obtiene (o crea) la única instancia del perfil, usando caché."""
+        key = cls._cache_key()
+        obj = cache.get(key)
+        if obj is None:
+            obj, _created = cls.objects.get_or_create(pk=1)
+            cache.set(key, obj, cls.CACHE_TIMEOUT)
         return obj
 
     def save(self, *args, **kwargs):
         # Fuerza que siempre exista una sola fila en la tabla.
         self.pk = 1
         super().save(*args, **kwargs)
+        cache.delete(self._cache_key())
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        cache.delete(self._cache_key())
+        return result
 
 
 class BusinessProfile(SingletonModel):

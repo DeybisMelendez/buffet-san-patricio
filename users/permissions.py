@@ -801,7 +801,9 @@ def seed_default_roles_and_groups():
 
 def user_in_group(user, group_name):
     """Verifica si el usuario pertenece a un grupo específico."""
-    return user.groups.filter(name=group_name).exists()
+    from users.utils import get_user_group_names
+
+    return group_name in get_user_group_names(user)
 
 
 def user_has_permission(user, perm_codename, app_label="orders"):

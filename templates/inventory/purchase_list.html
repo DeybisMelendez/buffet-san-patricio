@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Lista de Compras{% endblock %}
 {% block extra_css %}
-<link href="https://cdn.jsdelivr.net/npm/gridjs/dist/theme/mermaid.min.css" rel="stylesheet">
+<link href="{% static 'vendor/gridjs/mermaid.min.css' %}" rel="stylesheet">
 <style>
 .gridjs-wrapper { box-shadow: none; }
 .gridjs-table { width: 100%; }
@@ -80,7 +80,7 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-<script src="https://unpkg.com/gridjs/dist/gridjs.umd.js"></script>
+<script src="{% static 'vendor/gridjs/gridjs.umd.js' %}"></script>
 <script>
 (function() {
     'use strict';

@@ -276,6 +276,7 @@ def order_history(request):
     orders = (
         Order.objects.filter(created_at__range=(start, end))
         .select_related("table", "user")
+        .prefetch_related("orderitem_set__product")
         .order_by("-created_at")
     )
 

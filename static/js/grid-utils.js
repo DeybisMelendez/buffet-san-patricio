@@ -81,6 +81,26 @@ GridUtils.copyToClipboard = function() {
     });
 };
 
+// SheetJS se descarga solo al exportar, no en cada carga de página.
+let xlsxLoader = null;
+
+function loadXlsx() {
+    if (window.XLSX) return Promise.resolve();
+    if (!xlsxLoader) {
+        xlsxLoader = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = '/static/vendor/xlsx/xlsx.full.min.js';
+            script.onload = resolve;
+            script.onerror = () => {
+                xlsxLoader = null;
+                reject(new Error('No se pudo cargar SheetJS'));
+            };
+            document.head.appendChild(script);
+        });
+    }
+    return xlsxLoader;
+}
+
 /**
  * Export GridJS table data to Excel.
  * @param {string} filename - Name of the Excel file (without extension)
@@ -92,22 +112,27 @@ GridUtils.exportToExcel = function(filename = 'export') {
         return;
     }
 
-    const wb = XLSX.utils.table_to_book(table, { sheet: 'Datos' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
+    loadXlsx().then(() => {
+        const wb = XLSX.utils.table_to_book(table, { sheet: 'Datos' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
 
-    const colWidths = [];
-    const headers = table.querySelectorAll('thead th');
-    headers.forEach((th, i) => {
-        const maxWidth = Math.max(
-            th.textContent.trim().length,
-            ...Array.from(table.querySelectorAll(`tbody td:nth-child(${i + 1})`))
-                .map(td => td.textContent.trim().length)
-        );
-        colWidths.push({ wch: maxWidth + 2 });
+        const colWidths = [];
+        const headers = table.querySelectorAll('thead th');
+        headers.forEach((th, i) => {
+            const maxWidth = Math.max(
+                th.textContent.trim().length,
+                ...Array.from(table.querySelectorAll(`tbody td:nth-child(${i + 1})`))
+                    .map(td => td.textContent.trim().length)
+            );
+            colWidths.push({ wch: maxWidth + 2 });
+        });
+        ws['!cols'] = colWidths;
+
+        XLSX.writeFile(wb, filename + '.xlsx');
+    }).catch(err => {
+        console.error('Error al cargar SheetJS:', err);
+        alert('No se pudo cargar la librería de Excel');
     });
-    ws['!cols'] = colWidths;
-
-    XLSX.writeFile(wb, filename + '.xlsx');
 };
 
 /**

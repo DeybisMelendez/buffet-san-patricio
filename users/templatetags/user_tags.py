@@ -7,6 +7,7 @@ from django import template
 
 from users.permissions import GROUP_ADMINISTRADOR, GROUP_CAJERO, GROUP_SUPERVISOR
 from users.utils import (
+    get_user_group_names,
     is_administrador,
     is_cajero,
     is_cocinero,
@@ -151,8 +152,9 @@ def filter_can_view_sales_report(user):
     """Verifica si el usuario puede ver reporte de ventas por producto."""
     if user.is_superuser:
         return True
-    allowed_groups = [GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO]
-    return user.groups.filter(name__in=allowed_groups).exists()
+    allowed_groups = (GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO)
+    groups = get_user_group_names(user)
+    return any(name in groups for name in allowed_groups)
 
 
 @register.filter(name="can_view_order_history")
@@ -195,7 +197,7 @@ def filter_can_use_food_converter(user):
 @register.filter(name="has_group")
 def filter_has_group(user, group_name):
     """Verifica si el usuario pertenece a un grupo específico."""
-    return user.groups.filter(name=group_name).exists()
+    return group_name in get_user_group_names(user)
 
 
 @register.filter(name="get_group")
@@ -204,8 +206,8 @@ def filter_get_group(user):
     Devuelve el nombre del primer grupo al que pertenece el usuario.
     Si no pertenece a ninguno, devuelve None.
     """
-    group = user.groups.first()
-    return group.name if group else None
+    groups = get_user_group_names(user)
+    return groups[0] if groups else None
 
 
 @register.filter(name="get_item")

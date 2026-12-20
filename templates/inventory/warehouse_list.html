@@ -2,6 +2,7 @@
 {% load static %}
 {% block title %}Bodegas de Ingredientes{% endblock %}
 {% block extra_css %}
+<link href="{% static 'vendor/gridjs/mermaid.min.css' %}" rel="stylesheet">
     <style>
     .gridjs-wrapper { box-shadow: none; }
     .gridjs-table { width: 100%; }
@@ -28,6 +29,7 @@
     </div>
 {% endblock %}
 {% block extra_js %}
+<script src="{% static 'vendor/gridjs/gridjs.umd.js' %}"></script>
 <script>
 (function() {
     'use strict';

@@ -15,39 +15,48 @@ from users.permissions import (
 # ==========================
 
 
+def get_user_group_names(user):
+    """Devuelve los nombres de los grupos del usuario cacheados en la instancia."""
+    names = getattr(user, "_group_names_cache", None)
+    if names is None:
+        names = tuple(user.groups.values_list("name", flat=True))
+        user._group_names_cache = names
+    return names
+
+
 def is_servicio(user):
     """Verifica si el usuario pertenece al grupo Servicio."""
     if user.is_superuser:
         return True
-    return user.groups.filter(name=GROUP_SERVICIO).exists()
+    return GROUP_SERVICIO in get_user_group_names(user)
 
 
 def is_supervisor(user):
     """Verifica si el usuario pertenece al grupo Supervisor."""
     if user.is_superuser:
         return True
-    return user.groups.filter(name=GROUP_SUPERVISOR).exists()
+    return GROUP_SUPERVISOR in get_user_group_names(user)
 
 
 def is_administrador(user):
     """Verifica si el usuario pertenece al grupo Administrador."""
     if user.is_superuser or user.is_staff:
         return True
-    return user.groups.filter(name=GROUP_ADMINISTRADOR).exists()
+    return GROUP_ADMINISTRADOR in get_user_group_names(user)
 
 
 def is_cocinero(user):
     """Verifica si el usuario pertenece al grupo Cocinero."""
     if user.is_superuser:
         return True
-    return user.groups.filter(name=GROUP_COCINERO).exists()
+    return GROUP_COCINERO in get_user_group_names(user)
 
 
 def is_cajero(user):
     """Verifica si el usuario pertenece al grupo Cajero."""
     if user.is_superuser:
         return True
-    return user.groups.filter(name=GROUP_CAJERO).exists()
+    return GROUP_CAJERO in get_user_group_names(user)
 
 
 # Funciones de compatibilidad (mantener para vistas existentes)
@@ -60,9 +69,11 @@ def is_encargado(user):
     """Compatibilidad: alias de is_supervisor, is_administrador o is_cajero."""
     if user.is_superuser:
         return True
-    return user.groups.filter(
-        name__in=[GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO]
-    ).exists()
+    groups = get_user_group_names(user)
+    return any(
+        name in groups
+        for name in (GROUP_SUPERVISOR, GROUP_ADMINISTRADOR, GROUP_CAJERO)
+    )
 
 
 def is_admin(user):
@@ -82,14 +93,15 @@ def has_valid_role(user):
     """
     if user.is_superuser:
         return True
-    valid_groups = [
+    valid_groups = (
         GROUP_SERVICIO,
         GROUP_SUPERVISOR,
         GROUP_ADMINISTRADOR,
         GROUP_COCINERO,
         GROUP_CAJERO,
-    ]
-    return user.groups.filter(name__in=valid_groups).exists()
+    )
+    groups = get_user_group_names(user)
+    return any(name in groups for name in valid_groups)
 
 
 def user_can_view_orders(user):
