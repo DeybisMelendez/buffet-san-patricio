@@ -29,9 +29,11 @@
                     </div>
                     <div class="card-body">
                         <!-- Pestañas de categorías -->
-                        <div class="d-flex flex-wrap gap-2 mb-3" id="category-tabs">
+                        <div class="row row-cols-2 row-cols-sm-5 g-2 mb-3" id="category-tabs">
                             {% for category in categories %}
-                                <button type="button" class="btn btn-outline-primary btn-sm" data-category="{{ category.name }}" onclick="filterCategory('{{ category.name }}')">{{ category.name }}</button>
+                                <div class="col">
+                                    <button type="button" class="btn btn-outline-primary w-100 py-2 category-btn" data-category="{{ category.name }}" onclick="filterCategory('{{ category.name }}')">{{ category.name }}</button>
+                                </div>
                             {% endfor %}
                         </div>
 
@@ -41,7 +43,7 @@
                         <div class="row g-2" id="products-grid">
                             {% for product in products %}
                                 <div class="col-6 col-md-4 col-xxl-3 product-cell" data-category="{{ product.category.name }}">
-                                    <button type="button" class="btn btn-outline-primary w-100 d-flex flex-column align-items-start justify-content-between text-start py-3 px-3 h-100 product-btn"
+                                    <button type="button" class="btn btn-outline-primary w-100 d-flex flex-column align-items-center justify-content-center text-center py-3 px-3 h-100 product-btn"
                                             data-product-id="{{ product.id }}"
                                             data-product-name="{{ product.name|escapejs }}"
                                             data-product-price="{{ product.price }}"
@@ -166,7 +168,7 @@
         <iframe id="order-print-frame" frameborder="0" style="display: none"></iframe>
         <script>
         document.addEventListener('DOMContentLoaded', function() {
-            fetch('{% url "print_order" order.id %}')
+            fetch('{% url "print_order" order.id %}?from_create=1')
                 .then(function(response) { return response.text(); })
                 .then(function(html) {
                     document.getElementById('order-print-frame').srcdoc = html;
@@ -178,6 +180,12 @@
 
 {% block extra_css %}
 <style>
+    /* Botones de categoria: mas altos para uso tactil */
+    .category-btn {
+        min-height: 3rem;
+        font-weight: 600;
+    }
+
     /* Tarjeta de producto: alto fijo para que el grid no se descuadre */
     .product-btn {
         min-height: 6.5rem;

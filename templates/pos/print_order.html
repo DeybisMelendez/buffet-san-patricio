@@ -80,6 +80,25 @@
             window.onload = function() {
                 window.print();
             };
+            {% if redirect_to_tables %}
+            // Al imprimir o cancelar la impresion, vuelve a la lista de mesas
+            var redirected = false;
+            function redirectToTables() {
+                if (redirected) {
+                    return;
+                }
+                redirected = true;
+                window.top.location.href = "{% url 'table_list' %}";
+            }
+            window.onafterprint = redirectToTables;
+            // Respaldo para navegadores sin onafterprint
+            var printMedia = window.matchMedia('print');
+            printMedia.addEventListener('change', function(event) {
+                if (!event.matches) {
+                    redirectToTables();
+                }
+            });
+            {% endif %}
         </script>
     </body>
 </html>

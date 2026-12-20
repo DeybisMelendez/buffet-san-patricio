@@ -268,7 +268,13 @@ def print_order(request, order_id):
     return render(
         request,
         "pos/print_order.html",
-        {"order": order, "items": items, "total": order.get_total()},
+        {
+            "order": order,
+            "items": items,
+            "total": order.get_total(),
+            # Solo al crear una comanda se vuelve a la lista de mesas al cerrar impresion
+            "redirect_to_tables": request.GET.get("from_create") == "1",
+        },
     )
 
 
