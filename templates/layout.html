@@ -76,8 +76,8 @@
         <script src="{% static 'js/global.js' %}"></script>
         <script src="{% static 'js/common.js' %}"></script>
         <script src="{% static 'js/grid-utils.js' %}"></script>
-        <!-- Bootstrap 5 JS (sus usos ocurren en DOMContentLoaded) -->
-        <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+        <!-- Bootstrap 5 JS -->
+        <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
         <!-- JavaScript adicional por template -->
         {% block extra_js %}{% endblock %}
         {% include "includes/_footer.html" %}
