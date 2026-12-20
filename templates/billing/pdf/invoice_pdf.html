@@ -11,9 +11,9 @@
         }
         * { box-sizing: border-box; }
         body {
-            font-family: "Liberation Sans", "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
             font-size: 10pt;
-            color: #333;
+            color: #000;
             margin: 0;
             padding: 0;
         }
@@ -31,8 +31,8 @@
             margin-bottom: 3mm;
         }
         .issuer-name { font-weight: bold; font-size: 10pt; }
-        .label { color: #888; }
-        .bill-label { color: #888; margin-top: 6mm; }
+        .label { color: #000; }
+        .bill-label { color: #000; margin-top: 6mm; }
         .bill-name { font-weight: bold; }
         .doc-title {
             font-size: 26pt;
@@ -40,7 +40,7 @@
             letter-spacing: 1px;
             line-height: 1;
         }
-        .doc-number { font-size: 11pt; color: #444; margin-top: 2mm; }
+        .doc-number { font-size: 11pt; color: #000; margin-top: 2mm; }
 
         /* ---------- Condiciones ---------- */
         .terms { width: 82mm; }
@@ -52,8 +52,8 @@
         .balance {
             margin-top: 2mm;
             padding: 2mm 3mm;
-            background: #f5f5f5;
-            border-radius: 2mm;
+            background: #fff;
+            border: 1px solid #000;
             display: flex;
             justify-content: space-between;
             font-weight: bold;
@@ -62,8 +62,9 @@
         /* ---------- Tabla de artículos ---------- */
         table { width: 100%; border-collapse: collapse; }
         thead th {
-            background: #2b2b2b;
-            color: #fff;
+            background: #fff;
+            color: #000;
+            border-bottom: 2px solid #000;
             font-weight: bold;
             padding: 2mm 2.5mm;
             text-align: left;
@@ -80,15 +81,15 @@
         .items-table { margin-top: 10mm; }
         .total-row td {
             padding: 3mm 2.5mm 6mm;
-            border-top: 1px solid #ddd;
+            border-top: 2px solid #000;
             font-size: 10pt;
         }
-        .total-row .total-label { text-align: right; color: #444; }
+        .total-row .total-label { text-align: right; color: #000; }
         .total-row .total-amount { text-align: right; font-weight: bold; }
 
         /* ---------- Notas ---------- */
         .notes { margin-top: 8mm; font-size: 9.5pt; }
-        .notes-title { color: #888; margin-bottom: 1mm; }
+        .notes-title { color: #000; margin-bottom: 1mm; }
         .notes-body { line-height: 1.45; }
         .bank-title { margin-bottom: 0.5mm; }
         .bank { margin-bottom: 3mm; }
@@ -96,8 +97,8 @@
         .stamped {
             margin-top: 4mm;
             display: inline-block;
-            border: 2px solid #c0392b;
-            color: #c0392b;
+            border: 2px solid #000;
+            color: #000;
             padding: 1mm 3mm;
             font-weight: bold;
             transform: rotate(-6deg);
@@ -196,7 +197,7 @@
         {% if invoice.status == "ANULADA" %}
             <div class="stamped">ANULADA</div>
         {% elif invoice.status == "PAGADA" %}
-            <div class="stamped" style="border-color: #1e8449; color: #1e8449;">PAGADA</div>
+            <div class="stamped">PAGADA</div>
         {% endif %}
     </body>
 </html>

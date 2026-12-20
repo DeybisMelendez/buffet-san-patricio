@@ -64,7 +64,7 @@
             .title {
                 font-size: 15px;
                 font-weight: 700;
-                color: #1f3c88;
+                color: #000;
                 line-height: 1.2;
             }
 
@@ -113,11 +113,12 @@
             }
 
             .form-table th {
-                background: #f1f3f5;
+                background: #fff;
                 font-size: 9px;
                 font-weight: 700;
                 text-align: center;
                 text-transform: uppercase;
+                border-bottom: 2px solid #000;
             }
 
             .form-table td {
@@ -126,6 +127,7 @@
 
             .form-table tfoot td {
                 font-weight: 700;
+                border-top: 2px solid #000;
             }
 
             .comments-table td {
@@ -169,15 +171,11 @@
                 .no-print {
                     display: none !important;
                 }
-
-                .form-table th {
-                    -webkit-print-color-adjust: exact;
-                    print-color-adjust: exact;
-                }
             }
         </style>
+        {% if not pdf_mode %}<link href="{% static 'css/print.css' %}" rel="stylesheet">{% endif %}
     </head>
-    <body>
+    <body class="print-document">
         {% if not pdf_mode %}
             {% include "includes/_print_toolbar.html" with print_toolbar_back_url=back_url print_toolbar_back_label="Volver" %}
         {% endif %}

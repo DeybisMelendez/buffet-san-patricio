@@ -8,19 +8,20 @@
         <title>Comanda #{{ order.id }} - {{ company.name|default:"Restaurante" }}</title>
         <style>
             @media print {
-                body { font-family: Arial, sans-serif; font-size: 12pt; }
+                body { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; }
                 .header { text-align: center; margin-bottom: 15px; }
                 .header img { max-height: 60px; }
                 .company-name { font-size: 16pt; font-weight: bold; }
-                .company-details { font-size: 10pt; color: #555; }
+                .company-details { font-size: 10pt; color: #000; }
                 .order-info { margin: 15px 0; }
                 .items { margin: 20px 0; }
                 .item { margin: 5px 0; }
-                .total { font-weight: bold; margin-top: 10px; }
+                .total { font-weight: bold; margin-top: 10px; border-top: 2px solid #000; padding-top: 6px; }
             }
         </style>
+        <link href="{% static 'css/print.css' %}" rel="stylesheet">
     </head>
-    <body>
+    <body class="print-document">
         <div class="header">
             {% if company and company.logo %}
                 <img src="{{ company.logo.url }}"

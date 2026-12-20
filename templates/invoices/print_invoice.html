@@ -58,8 +58,9 @@
             .no-print { display: none; }
         }
         </style>
+        <link href="{% static 'css/print.css' %}" rel="stylesheet">
     </head>
-    <body>
+    <body class="print-document">
         {% include "includes/_print_toolbar.html" with print_toolbar_back_url=back_url print_toolbar_back_label="Volver a Mesas" %}
         <div class="print-ticket">
             <div class="text-center mb-2">
@@ -127,7 +128,7 @@
                     {% endfor %}
                 </tbody>
             </table>
-            <div class="border-top mb-2"></div>
+            <div class="border-top print-border-thick-top mb-2"></div>
             <table>
                 <tr>
                     <td>SUBTOTAL:</td>

@@ -1,16 +1,17 @@
-{% load humanize %}
+{% load static humanize %}
 <!DOCTYPE html>
 <html lang="es">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
+        <title>Reporte de saldos</title>
+        <link href="{% static 'css/print.css' %}" rel="stylesheet">
     </head>
-    <body>
+    <body class="print-document">
         <h1>Reporte de saldos</h1>
         <h2>{{ today|date:"d/m/Y H:i" }}</h2>
         <p>Generado por: {{ request.user.username }}</p>
-        <table class="striped">
+        <table class="print-table">
             <thead>
                 <tr>
                     <th>Ingrediente</th>

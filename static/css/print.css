@@ -1,0 +1,64 @@
+/* ==========================================================================
+   Estilos comunes de impresión
+   Fuente estándar y salida monocromo para impresoras térmicas.
+   ========================================================================== */
+
+.print-document {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+}
+
+@media print {
+    .print-document,
+    .print-document * {
+        color: #000 !important;
+        background: transparent !important;
+        border-color: #000 !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+
+    .print-document {
+        background: #fff !important;
+    }
+}
+
+/* Variantes de borde para dar jerarquía a totales y cabeceras. */
+.print-border-thick-top {
+    border-top: 2px solid #000 !important;
+}
+
+.print-border-thick-bottom {
+    border-bottom: 2px solid #000 !important;
+}
+
+.print-border-thick {
+    border: 2px solid #000 !important;
+}
+
+/* Tablas simples de impresión (reportes y listados). */
+.print-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #000;
+    background: #fff;
+}
+
+.print-table th,
+.print-table td {
+    border: 1px solid #000;
+    padding: 3px 4px;
+    text-align: left;
+    color: #000;
+    background: #fff;
+}
+
+.print-table thead th {
+    border-bottom: 2px solid #000;
+    font-weight: 700;
+}
+
+.print-table tfoot td {
+    border-top: 2px solid #000;
+    font-weight: 700;
+}
