@@ -12,6 +12,11 @@
             <a href="{% url 'purchase_list' %}" class="btn btn-secondary">
                 <span class="material-icons">arrow_back</span> Volver
             </a>
+            {% if purchase.status != 'CANCELED' %}
+            <a href="{% url 'purchase_edit' purchase.id %}" class="btn btn-primary">
+                <span class="material-icons">edit</span> Editar precios
+            </a>
+            {% endif %}
             {% if purchase.status == 'ACTIVE' %}
             <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
                 <span class="material-icons">cancel</span> Cancelar

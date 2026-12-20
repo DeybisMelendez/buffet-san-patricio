@@ -84,6 +84,11 @@ class BusinessProfile(SingletonModel):
         default=Decimal("0"),
         verbose_name="Tipo de cambio (C$ por US$)",
     )
+    purchase_require_cost = models.BooleanField(
+        default=True,
+        verbose_name="Solicitar costo en compras",
+        help_text="Si está desactivado, las compras no pedirán precio unitario.",
+    )
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Actualizado")
 
     class Meta:

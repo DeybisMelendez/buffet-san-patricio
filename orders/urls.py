@@ -282,6 +282,11 @@ urlpatterns = [
         name="purchase_detail",
     ),
     path(
+        "inventory/purchases/<int:purchase_id>/edit/",
+        views.purchase_edit,
+        name="purchase_edit",
+    ),
+    path(
         "inventory/purchases/<int:purchase_id>/cancel/",
         views.purchase_cancel,
         name="purchase_cancel",
@@ -296,6 +301,11 @@ urlpatterns = [
     path("compras/nueva/", views.purchase_create, name="purchase_create_alt"),
     path(
         "compras/<int:purchase_id>/", views.purchase_detail, name="purchase_detail_alt"
+    ),
+    path(
+        "compras/<int:purchase_id>/editar/",
+        views.purchase_edit,
+        name="purchase_edit_alt",
     ),
     path(
         "compras/<int:purchase_id>/cancelar/",

@@ -159,7 +159,9 @@ Control de stock de ingredientes con registro de movimientos.
 - `/inventory/ingredients/new/` - Crear ingrediente
 - `/inventory/ingredients/<id>/edit/` - Editar ingrediente
 - `/inventory/adjust/` - Ajuste de inventario físico
-- `/inventory/purchase/` - Registrar compras
+- `/inventory/purchases/` - Lista de compras
+- `/inventory/purchases/create/` - Registrar compras
+- `/inventory/purchases/<id>/edit/` - Editar solo los costos unitarios de una compra (la cantidad no cambia)
 - `/inventory/warehouses/` - Lista de bodegas
 - `/inventory/recipes/` - Recetas de conversión
 - `/inventory/convert/` - Conversor de alimentos
@@ -182,6 +184,9 @@ Registro de movimientos de inventario:
 - `reason`: Motivo del movimiento
 - `user`: Usuario que realizó el movimiento
 - `created_at`: Fecha y hora
+
+**Costo en compras:**
+El interruptor global `BusinessProfile.purchase_require_cost` (en `/server/business/`) controla si las compras piden precio unitario. Si está desactivado, las compras registran los ingredientes con costo 0 y no muestran el campo de precio. Si está activado, el costo unitario debe ser mayor a cero. El costo de una compra ya registrada se puede corregir desde "Editar precios" sin modificar cantidades ni inventario.
 
 **Tipos de movimientos:**
 1. **Compra de ingredientes**: Registrar ingresos por compras
@@ -378,6 +383,8 @@ cobro mensual a un **único cliente**.
 Identidad del negocio que usa el POS. Reemplaza a los datos antes hardcodeados en
 `core/config.py` y se usa en comandas, tickets de factura y arqueos de caja.
 - `name`, `logo`, `ruc`, `address`, `phone`, `email`, `slogan`
+- `exchange_rate`: tipo de cambio C$ por US$
+- `purchase_require_cost`: si las compras piden costo unitario (por defecto `True`)
 
 #### IssuerProfile (singleton)
 Contiene toda la configuración de facturación en una sola pantalla:

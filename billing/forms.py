@@ -19,6 +19,7 @@ class BusinessProfileForm(forms.ModelForm):
             "email",
             "slogan",
             "exchange_rate",
+            "purchase_require_cost",
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
@@ -30,6 +31,9 @@ class BusinessProfileForm(forms.ModelForm):
             "logo": forms.ClearableFileInput(attrs={"class": "form-control"}),
             "exchange_rate": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.0001", "min": "0"}
+            ),
+            "purchase_require_cost": forms.CheckboxInput(
+                attrs={"class": "form-check-input"}
             ),
         }
 

@@ -65,6 +65,17 @@
                                     {% for error in form.exchange_rate.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                                     <div class="form-text">Valor fijo que se aplica a todos los cobros en dólares.</div>
                                 </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        {{ form.purchase_require_cost }}
+                                        <label class="form-check-label" for="{{ form.purchase_require_cost.id_for_label }}">
+                                            Solicitar costo unitario en compras
+                                        </label>
+                                    </div>
+                                    <div class="form-text">
+                                        Si está desactivado, las compras de ingredientes se registran sin pedir precio unitario.
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

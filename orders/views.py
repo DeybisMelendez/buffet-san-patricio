@@ -4054,6 +4054,7 @@ def purchase_create(request):
     suppliers = Supplier.objects.filter(is_deleted=False).order_by("name")
     warehouses = Warehouse.objects.all()
     ingredients = Ingredient.objects.all().order_by("name")
+    purchase_require_cost = BusinessProfile.get_solo().purchase_require_cost
 
     if request.method == "POST":
         supplier_id = request.POST.get("supplier")
@@ -4106,18 +4107,26 @@ def purchase_create(request):
 
             try:
                 qty = parse_finite_decimal(item_data.get("qty", "0"))
-                unit_cost = parse_finite_decimal(item_data.get("unit_cost", "0"))
             except ValueError:
-                errors.append(f"{item_name}: cantidad o costo inválido.")
+                errors.append(f"{item_name}: cantidad inválida.")
                 continue
 
             if qty <= 0:
                 errors.append(f"{item_name}: la cantidad debe ser mayor a cero.")
                 continue
 
-            if unit_cost <= 0:
-                errors.append(f"{item_name}: el costo unitario debe ser mayor a cero.")
-                continue
+            unit_cost = Decimal("0")
+            if purchase_require_cost:
+                try:
+                    unit_cost = parse_finite_decimal(item_data.get("unit_cost", "0"))
+                except ValueError:
+                    errors.append(f"{item_name}: costo inválido.")
+                    continue
+                if unit_cost <= 0:
+                    errors.append(
+                        f"{item_name}: el costo unitario debe ser mayor a cero."
+                    )
+                    continue
 
             try:
                 ingredient = Ingredient.objects.get(id=ingredient_id, is_deleted=False)
@@ -4192,6 +4201,76 @@ def purchase_create(request):
             "ingredient_types": Ingredient.INGREDIENT_TYPES,
             "ingredients": ingredients,
             "ingredients_without_warehouse": ingredients.filter(warehouse__isnull=True),
+            "purchase_require_cost": purchase_require_cost,
+        },
+    )
+
+
+@login_required
+@user_passes_test(user_can_add_inventory_movement)
+def purchase_edit(request, purchase_id):
+    """Edita los costos unitarios de una compra sin cambiar cantidades."""
+    purchase = get_object_or_404(Purchase, id=purchase_id)
+
+    if purchase.status == "CANCELED":
+        messages.warning(request, " No se puede editar una compra cancelada.")
+        return redirect("purchase_detail", purchase_id=purchase.id)
+
+    items = list(purchase.items.select_related("ingredient").all())
+    purchase_require_cost = BusinessProfile.get_solo().purchase_require_cost
+
+    if request.method == "POST":
+        errors = []
+        new_costs = {}
+
+        for item in items:
+            raw_cost = request.POST.get(f"unit_cost_{item.id}", "").strip()
+            try:
+                unit_cost = parse_finite_decimal(raw_cost)
+            except ValueError:
+                errors.append(f"{item.ingredient.name}: costo inválido.")
+                continue
+
+            if unit_cost < 0 or (purchase_require_cost and unit_cost == 0):
+                if purchase_require_cost:
+                    errors.append(
+                        f"{item.ingredient.name}: el costo unitario debe ser mayor a cero."
+                    )
+                else:
+                    errors.append(
+                        f"{item.ingredient.name}: el costo no puede ser negativo."
+                    )
+                continue
+
+            new_costs[item.id] = unit_cost
+
+        if errors:
+            for error in errors:
+                messages.error(request, f" {error}")
+        else:
+            with transaction.atomic():
+                total = Decimal("0")
+                for item in items:
+                    item.unit_cost = new_costs[item.id]
+                    item.save()
+                    total += item.subtotal
+
+                purchase.subtotal = total
+                purchase.total_amount = total
+                purchase.save()
+
+            messages.success(
+                request, f" Compra #{purchase.id} actualizada correctamente."
+            )
+            return redirect("purchase_detail", purchase_id=purchase.id)
+
+    return render(
+        request,
+        "inventory/purchase_edit.html",
+        {
+            "purchase": purchase,
+            "items": items,
+            "purchase_require_cost": purchase_require_cost,
         },
     )
 
