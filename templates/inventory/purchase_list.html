@@ -146,8 +146,10 @@
                       '<a href="/inventory/purchases/' + id + '/" class="btn btn-secondary" title="Ver">' +
                       '<span class="material-icons" style="font-size:1rem;">visibility</span></a>';
                   if (purchaseType === 'CREDIT') {
-                      html += '<a href="/inventory/purchases/' + id + '/mark-paid/" class="btn btn-success" title="Pago Realizado" onclick="return confirm(\'¿Marcar esta compra como pagada?\')">' +
-                      '<span class="material-icons" style="font-size:1rem;">check_circle</span></a>';
+                      html += '<form method="post" action="/inventory/purchases/' + id + '/mark-paid/" class="d-inline" onsubmit="return confirm(\'¿Marcar esta compra como pagada?\')">' +
+                      '<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">' +
+                      '<button type="submit" class="btn btn-success" title="Pago Realizado">' +
+                      '<span class="material-icons" style="font-size:1rem;">check_circle</span></button></form>';
                   }
                   html += '</div>';
                   return gridjs.html(html);

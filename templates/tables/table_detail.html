@@ -51,10 +51,14 @@
         {% if table.is_deleted %}
             <div class="card mt-3">
                 <div class="card-body">
-                    <a href="{% url 'table_management_restore' table.id %}"
-                       class="btn btn-warning">
-                        <i class="material-icons">restore</i> Restaurar Mesa
-                    </a>
+                    <form method="post"
+                          action="{% url 'table_management_restore' table.id %}"
+                          class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-warning">
+                            <i class="material-icons">restore</i> Restaurar Mesa
+                        </button>
+                    </form>
                 </div>
             </div>
         {% endif %}

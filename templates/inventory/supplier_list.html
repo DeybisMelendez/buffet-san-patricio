@@ -57,9 +57,14 @@
                                                 <span class="material-icons" style="font-size: 1rem;">delete</span>
                                             </a>
                                         {% else %}
-                                            <a href="{% url 'supplier_restore' supplier.id %}" class="btn btn-success" title="Restaurar">
-                                                <span class="material-icons" style="font-size: 1rem;">restore</span>
-                                            </a>
+                                            <form method="post"
+                                                  action="{% url 'supplier_restore' supplier.id %}"
+                                                  class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-success" title="Restaurar">
+                                                    <span class="material-icons" style="font-size: 1rem;">restore</span>
+                                                </button>
+                                            </form>
                                         {% endif %}
                                     </div>
                                 </td>

@@ -1,7 +1,9 @@
 from decimal import Decimal
 
 from django.db import IntegrityError, models, transaction
-from django.db.models import F
+from django.db.models import F, Q, Value
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 
@@ -120,8 +122,10 @@ class Ingredient(SoftDeleteModel):
     )
 
     def add_stock(self, amount):
-        self.stock_quantity += Decimal(amount)
-        self.save()
+        Ingredient.objects.filter(pk=self.pk).update(
+            stock_quantity=F("stock_quantity") + Decimal(amount)
+        )
+        self.refresh_from_db(fields=["stock_quantity"])
 
     def __str__(self):
         return f"{self.name} ({self.stock_quantity} {self.unit})"
@@ -219,33 +223,48 @@ class IngredientMovement(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def apply_movement(self):
+    def apply_movement(self, amount=None):
+        quantity = self.quantity if amount is None else amount
         Ingredient.objects.filter(pk=self.ingredient_id).update(
-            stock_quantity=F("stock_quantity") + self.quantity
+            stock_quantity=F("stock_quantity") + quantity
         )
 
     def save(self, *args, **kwargs):
-        previous = None
-        if self.pk:
-            previous = (
-                IngredientMovement.objects.filter(pk=self.pk)
-                .values_list("quantity", flat=True)
-                .first()
-            )
-        super().save(*args, **kwargs)
-        if previous is None:
-            self.apply_movement()
-        elif previous != self.quantity:
-            self.ingredient.add_stock(self.quantity - previous)
-
-    def delete(self, *args, **kwargs):
-        self.ingredient.add_stock(-self.quantity)
-        super().delete(*args, **kwargs)
+        with transaction.atomic():
+            previous = None
+            if self.pk:
+                previous = (
+                    IngredientMovement.objects.select_for_update()
+                    .filter(pk=self.pk)
+                    .values("ingredient_id", "quantity")
+                    .first()
+                )
+            super().save(*args, **kwargs)
+            if previous is None:
+                self.apply_movement()
+            elif previous["ingredient_id"] != self.ingredient_id:
+                Ingredient.objects.filter(pk=previous["ingredient_id"]).update(
+                    stock_quantity=F("stock_quantity") - previous["quantity"]
+                )
+                self.apply_movement()
+            else:
+                delta = self.quantity - previous["quantity"]
+                if delta:
+                    self.apply_movement(delta)
 
     def __str__(self):
         tipo = "Ingreso" if self.quantity >= 0 else "Salida"
         return (
             f"{tipo}: {self.quantity} {self.ingredient.unit} de {self.ingredient.name}"
+        )
+
+
+@receiver(pre_delete, sender=IngredientMovement)
+def revert_ingredient_movement_stock(sender, instance, **kwargs):
+    """Revierte el stock al eliminar un movimiento, incluso por queryset."""
+    with transaction.atomic():
+        Ingredient.objects.filter(pk=instance.ingredient_id).update(
+            stock_quantity=F("stock_quantity") - instance.quantity
         )
 
 
@@ -274,39 +293,41 @@ class OrderItem(models.Model):
         return self.quantity * self.product.price
 
     def save(self, *args, **kwargs):
-        previous_quantity = 0
-        if self.pk:
-            previous_quantity = (
-                OrderItem.objects.filter(pk=self.pk)
-                .values_list("quantity", flat=True)
-                .first()
-                or 0
-            )
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            previous_quantity = 0
+            if self.pk:
+                previous_quantity = (
+                    OrderItem.objects.filter(pk=self.pk)
+                    .values_list("quantity", flat=True)
+                    .first()
+                    or 0
+                )
+            super().save(*args, **kwargs)
 
-        delta = self.quantity - previous_quantity
-        if not delta:
-            return
+            delta = self.quantity - previous_quantity
+            if not delta:
+                return
 
-        for prod_ing in ProductIngredient.objects.filter(product=self.product):
-            total_required = prod_ing.quantity * Decimal(delta)
-            IngredientMovement.objects.create(
-                ingredient=prod_ing.ingredient,
-                quantity=-total_required,
-                user=self.order.user,
-                reason=f"Uso en {self.product.name}, Comanda #{self.order.id}",
-            )
+            for prod_ing in ProductIngredient.objects.filter(product=self.product):
+                total_required = prod_ing.quantity * Decimal(delta)
+                IngredientMovement.objects.create(
+                    ingredient=prod_ing.ingredient,
+                    quantity=-total_required,
+                    user=self.order.user,
+                    reason=f"Uso en {self.product.name}, Comanda #{self.order.id}",
+                )
 
     def delete(self, *args, **kwargs):
-        for prod_ing in ProductIngredient.objects.filter(product=self.product):
-            total_required = prod_ing.quantity * Decimal(self.quantity)
-            IngredientMovement.objects.create(
-                ingredient=prod_ing.ingredient,
-                quantity=total_required,
-                user=self.order.user,
-                reason=f"Reversión de {self.product.name}, Comanda #{self.order.id}",
-            )
-        super().delete(*args, **kwargs)
+        with transaction.atomic():
+            for prod_ing in ProductIngredient.objects.filter(product=self.product):
+                total_required = prod_ing.quantity * Decimal(self.quantity)
+                IngredientMovement.objects.create(
+                    ingredient=prod_ing.ingredient,
+                    quantity=total_required,
+                    user=self.order.user,
+                    reason=f"Reversión de {self.product.name}, Comanda #{self.order.id}",
+                )
+            super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name} (Comanda #{self.order.id})"
@@ -476,6 +497,13 @@ class CashRegister(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                Value(1),
+                condition=Q(closing_time__isnull=True),
+                name="unique_active_cashregister",
+            )
+        ]
 
     def get_status_display(self):
         return "Cerrado" if self.closing_time else "Abierto"
@@ -493,7 +521,11 @@ class CashRegister(models.Model):
 
     @staticmethod
     def get_active():
-        return CashRegister.objects.filter(closing_time__isnull=True).first()
+        return (
+            CashRegister.objects.filter(closing_time__isnull=True)
+            .order_by("-created_at", "-id")
+            .first()
+        )
 
     def __str__(self):
         return f"Arqueo #{self.id} - {self.date} ({self.get_status_display()})"

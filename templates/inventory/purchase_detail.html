@@ -243,7 +243,10 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                <a href="{% url 'purchase_cancel' purchase.id %}" class="btn btn-danger">Cancelar Compra</a>
+                <form method="post" action="{% url 'purchase_cancel' purchase.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Cancelar Compra</button>
+                </form>
             </div>
         </div>
     </div>

@@ -5,7 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import TruncDate
 from django.forms import modelformset_factory
@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from billing.models import BusinessProfile
 from users.utils import (
@@ -235,7 +236,7 @@ def order_detail(request, order_id):
 @login_required
 @user_passes_test(user_can_mark_paid)
 def edit_order(request, order_id):
-    """Permite editar una comanda (mesa, usuario, pagada)."""
+    """Permite editar una comanda (mesa, usuario)."""
     order = get_object_or_404(Order, id=order_id)
     tables = Table.objects.all().order_by("name")
     users = User.objects.all().order_by("username")
@@ -243,7 +244,6 @@ def edit_order(request, order_id):
     if request.method == "POST":
         order.table_id = request.POST.get("table") or None
         order.user_id = request.POST.get("user") or None
-        order.is_paid = request.POST.get("is_paid") == "on"
         order.save()
         messages.success(request, f" Comanda #{order.id} actualizada correctamente.")
         return redirect("order_detail", order_id=order.id)
@@ -313,15 +313,23 @@ def order_history(request):
 def get_daily_report_data(target_date):
     """Recopila ventas, filas manuales y resumen del reporte diario."""
     start, end = get_local_day_range(target_date)
-    orders = Order.objects.filter(
-        created_at__range=(start, end), is_paid=True
-    ).prefetch_related("orderitem_set__product")
-    summary, total_sales = {}, Decimal("0")
 
-    for order in orders:
-        for item in order.orderitem_set.all():
-            name, price = item.product.name, item.product.price
-            subtotal = item.quantity * price
+    # Ventas y cobros comparten la misma base temporal: fecha de pago de la
+    # factura, o su fecha de creación en facturas históricas sin payment_date.
+    invoices = list(
+        Invoice.objects.filter(
+            Q(payment_date__range=(start, end))
+            | Q(payment_date__isnull=True, created_at__range=(start, end))
+        )
+        .exclude(payment_type="PENDIENTE")
+        .prefetch_related("invoiceitem_set__product")
+    )
+
+    summary, total_sales = {}, Decimal("0")
+    for invoice in invoices:
+        for item in invoice.invoiceitem_set.all():
+            name, price = item.product.name, item.unit_price
+            subtotal = item.total
             total_sales += subtotal
 
             summary.setdefault(
@@ -385,10 +393,6 @@ def get_daily_report_data(target_date):
     payments_total = total_for(payments)
 
     # Efectivo y tarjeta: valor manual guardado o automático de las facturas del día.
-    invoices = Invoice.objects.filter(
-        Q(payment_date__range=(start, end))
-        | Q(payment_date__isnull=True, created_at__range=(start, end))
-    ).exclude(payment_type="PENDIENTE")
     auto_cash_total = sum(
         (inv.total for inv in invoices if inv.payment_type == "EFECTIVO"),
         Decimal("0"),
@@ -1335,6 +1339,7 @@ def food_recipe_edit(request, recipe_id):
 
 @login_required
 @user_passes_test(user_can_manage_food_recipes)
+@require_POST
 def food_recipe_delete(request, recipe_id):
     """Elimina una receta de conversión."""
     try:
@@ -2150,6 +2155,7 @@ def product_delete(request, product_id):
 
 @login_required
 @user_passes_test(user_can_manage_menu)
+@require_POST
 def product_restore(request, product_id):
     """Restaura un producto eliminado."""
     product = get_object_or_404(Product.all_objects, id=product_id)
@@ -2258,6 +2264,7 @@ def category_delete(request, category_id):
 
 @login_required
 @user_passes_test(user_can_manage_menu)
+@require_POST
 def category_restore(request, category_id):
     """Restaura una categoría eliminada."""
     category = get_object_or_404(ProductCategory.all_objects, id=category_id)
@@ -2381,6 +2388,7 @@ def dispatch_area_delete(request, area_id):
 
 @login_required
 @user_passes_test(user_can_manage_menu)
+@require_POST
 def dispatch_area_restore(request, area_id):
     """Restaura un área de despacho eliminada."""
     area = get_object_or_404(DispatchArea.all_objects, id=area_id)
@@ -2470,6 +2478,7 @@ def table_management_delete(request, table_id):
 
 @login_required
 @user_passes_test(user_can_manage_tables)
+@require_POST
 def table_management_restore(request, table_id):
     """Restaura una mesa eliminada."""
     table = get_object_or_404(Table.all_objects, id=table_id)
@@ -2719,6 +2728,7 @@ def ingredient_delete(request, ingredient_id):
 
 @login_required
 @user_passes_test(user_can_manage_inventory_full)
+@require_POST
 def ingredient_restore(request, ingredient_id):
     """Restaura un ingrediente eliminado."""
     ingredient = get_object_or_404(Ingredient.all_objects, id=ingredient_id)
@@ -2819,6 +2829,7 @@ def warehouse_delete(request, warehouse_id):
 
 @login_required
 @user_passes_test(user_can_manage_inventory_full)
+@require_POST
 def warehouse_restore(request, warehouse_id):
     """Restaura una bodega eliminada."""
     warehouse = get_object_or_404(Warehouse.all_objects, id=warehouse_id)
@@ -3167,173 +3178,193 @@ def parse_cash_payment(request, total):
 def invoice_table(request, table_id):
     """Genera una factura para todos los items de una mesa."""
     table = get_object_or_404(Table, id=table_id)
-    orders = Order.objects.filter(table=table, is_paid=False).prefetch_related(
-        "orderitem_set__product"
-    )
-
-    if not orders.exists():
-        messages.info(request, f" No hay comandas pendientes para {table.name}.")
-        return redirect("table_orders", table_id=table.id)
-
-    consolidated = {}
-    for order in orders:
-        for item in order.orderitem_set.all():
-            key = item.product.id
-            if key in consolidated:
-                consolidated[key]["quantity"] += item.quantity
-                consolidated[key]["total"] += item.quantity * item.product.price
-            else:
-                consolidated[key] = {
-                    "product": item.product,
-                    "quantity": item.quantity,
-                    "unit_price": item.product.price,
-                    "total": item.quantity * item.product.price,
-                }
-
-    items_list = list(consolidated.values())
-    total = sum(item["total"] for item in items_list)
-
     is_cashier = user_can_cashier(request.user)
 
-    if request.method == "POST":
-        payment_type = request.POST.get("payment_type", "PENDIENTE")
+    def consolidate(orders):
+        consolidated = {}
+        for order in orders:
+            for item in order.orderitem_set.all():
+                key = item.product.id
+                if key in consolidated:
+                    consolidated[key]["quantity"] += item.quantity
+                    consolidated[key]["total"] += item.quantity * item.product.price
+                else:
+                    consolidated[key] = {
+                        "product": item.product,
+                        "quantity": item.quantity,
+                        "unit_price": item.product.price,
+                        "total": item.quantity * item.product.price,
+                    }
+        items = list(consolidated.values())
+        return items, sum((item["total"] for item in items), Decimal("0"))
 
-        if not is_cashier and payment_type != "PENDIENTE":
-            messages.error(request, " Solo un cajero puede procesar el cobro.")
+    if request.method != "POST":
+        orders = Order.objects.filter(table=table, is_paid=False).prefetch_related(
+            "orderitem_set__product"
+        )
+
+        if not orders.exists():
+            messages.info(request, f" No hay comandas pendientes para {table.name}.")
             return redirect("table_orders", table_id=table.id)
 
-        with transaction.atomic():
-            subtotal = Decimal("0")
-            items_data = []
+        items_list, total = consolidate(orders)
+        return render(
+            request,
+            "invoices/invoice_form.html",
+            {
+                "table": table,
+                "items": items_list,
+                "total": total,
+                "is_cashier": is_cashier,
+                "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
+            },
+        )
 
-            for order in orders:
-                for item in order.orderitem_set.all():
-                    line_total = item.quantity * item.product.price
-                    subtotal += line_total
-                    items_data.append(
-                        {
-                            "product": item.product,
-                            "quantity": item.quantity,
-                            "unit_price": item.product.price,
-                            "total": line_total,
-                        }
-                    )
+    payment_type = request.POST.get("payment_type", "PENDIENTE")
 
-            if not items_data:
-                messages.warning(request, " No hay productos para facturar.")
-                return redirect("table_orders", table_id=table.id)
+    if not is_cashier and payment_type != "PENDIENTE":
+        messages.error(request, " Solo un cajero puede procesar el cobro.")
+        return redirect("table_orders", table_id=table.id)
 
-            active_register = CashRegister.get_active()
-            if not active_register:
-                messages.error(
+    with transaction.atomic():
+        table = Table.objects.select_for_update().get(pk=table.pk)
+        orders = list(
+            Order.objects.select_for_update()
+            .filter(table=table, is_paid=False)
+            .prefetch_related("orderitem_set__product")
+        )
+
+        if not orders:
+            messages.info(request, f" No hay comandas pendientes para {table.name}.")
+            return redirect("table_orders", table_id=table.id)
+
+        items_list, total = consolidate(orders)
+        subtotal = Decimal("0")
+        items_data = []
+
+        for order in orders:
+            for item in order.orderitem_set.all():
+                line_total = item.quantity * item.product.price
+                subtotal += line_total
+                items_data.append(
+                    {
+                        "product": item.product,
+                        "quantity": item.quantity,
+                        "unit_price": item.product.price,
+                        "total": line_total,
+                    }
+                )
+
+        if not items_data:
+            messages.warning(request, " No hay productos para facturar.")
+            return redirect("table_orders", table_id=table.id)
+
+        active_register = CashRegister.get_active()
+        if not active_register:
+            messages.error(
+                request,
+                " No hay una caja abierta. Abre un turno en 'Caja' antes de facturar.",
+            )
+            return redirect("table_orders", table_id=table.id)
+
+        amount_received = None
+        received_currency = "NIO"
+        received_foreign_amount = None
+        exchange_rate = None
+        if payment_type == "EFECTIVO":
+            cash_payment, payment_error = parse_cash_payment(request, subtotal)
+            if payment_error:
+                messages.error(request, payment_error)
+                return render(
                     request,
-                    " No hay una caja abierta. Abre un turno en 'Caja' antes de facturar.",
+                    "invoices/invoice_form.html",
+                    {
+                        "table": table,
+                        "items": items_list,
+                        "total": total,
+                        "is_cashier": is_cashier,
+                        "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
+                    },
                 )
-                return redirect("table_orders", table_id=table.id)
+            amount_received = cash_payment["amount_received"]
+            received_currency = cash_payment["currency"]
+            received_foreign_amount = cash_payment["foreign_amount"]
+            exchange_rate = cash_payment["exchange_rate"]
 
-            amount_received = None
-            received_currency = "NIO"
-            received_foreign_amount = None
-            exchange_rate = None
-            if payment_type == "EFECTIVO":
-                cash_payment, payment_error = parse_cash_payment(request, total)
-                if payment_error:
-                    messages.error(request, payment_error)
-                    return render(
-                        request,
-                        "invoices/invoice_form.html",
-                        {
-                            "table": table,
-                            "items": items_list,
-                            "total": total,
-                            "is_cashier": is_cashier,
-                            "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
-                        },
-                    )
-                amount_received = cash_payment["amount_received"]
-                received_currency = cash_payment["currency"]
-                received_foreign_amount = cash_payment["foreign_amount"]
-                exchange_rate = cash_payment["exchange_rate"]
+        # La actualización condicional evita facturar dos veces las mismas comandas.
+        updated = Order.objects.filter(
+            pk__in=[order.pk for order in orders], is_paid=False
+        ).update(is_paid=True)
+        if updated != len(orders):
+            transaction.set_rollback(True)
+            messages.error(
+                request,
+                " Las comandas de esta mesa ya fueron facturadas. Intenta de nuevo.",
+            )
+            return redirect("table_orders", table_id=table.id)
 
-            manual_notes = request.POST.get("notes", "").strip()
-            auto_notes = ""
-            if payment_type == "PENDIENTE":
-                from django.utils import timezone
+        manual_notes = request.POST.get("notes", "").strip()
+        auto_notes = ""
+        if payment_type == "PENDIENTE":
+            auto_notes = (
+                f"Factura creada como pendiente el "
+                f"{timezone.localtime(timezone.now()).strftime('%d/%m/%Y %H:%M:%S')}"
+            )
+        combined_notes = (
+            f"{manual_notes}\n{auto_notes}".strip() if manual_notes else auto_notes
+        )
 
-                auto_notes = (
-                    f"Factura creada como pendiente el "
-                    f"{timezone.localtime(timezone.now()).strftime('%d/%m/%Y %H:%M:%S')}"
-                )
-            combined_notes = (
-                f"{manual_notes}\n{auto_notes}".strip() if manual_notes else auto_notes
+        invoice = Invoice.objects.create(
+            table=table,
+            user=request.user,
+            cashier=request.user,
+            cash_register=active_register,
+            subtotal=subtotal,
+            total=subtotal,
+            payment_type=payment_type,
+            amount_received=amount_received,
+            received_currency=received_currency,
+            received_foreign_amount=received_foreign_amount,
+            exchange_rate=exchange_rate,
+            notes=combined_notes,
+        )
+
+        for item_data in items_data:
+            InvoiceItem.objects.create(
+                invoice=invoice,
+                product=item_data["product"],
+                quantity=item_data["quantity"],
+                unit_price=item_data["unit_price"],
+                total=item_data["total"],
             )
 
-            invoice = Invoice.objects.create(
-                table=table,
-                user=request.user,
-                cashier=request.user,
-                cash_register=active_register,
-                subtotal=subtotal,
-                total=subtotal,
-                payment_type=payment_type,
-                amount_received=amount_received,
-                received_currency=received_currency,
-                received_foreign_amount=received_foreign_amount,
-                exchange_rate=exchange_rate,
-                notes=combined_notes,
+        field_by_payment = {
+            "PENDIENTE": "total_pendiente",
+            "EFECTIVO": "total_contado",
+            "TARJETA": "total_tarjeta_credito",
+            "TARJETA_CREDITO": "total_tarjeta_credito",
+            "TARJETA_DEBITO": "total_tarjeta_debito",
+            "TRANSFERENCIA": "total_transferencia",
+        }
+        payment_field = field_by_payment.get(payment_type, "total_otros")
+        CashRegister.objects.filter(pk=active_register.pk).update(
+            total_sales=F("total_sales") + subtotal,
+            **{payment_field: F(payment_field) + subtotal},
+        )
+
+        if payment_type == "PENDIENTE":
+            messages.success(
+                request,
+                f" Factura #{invoice.invoice_number} guardada como credito - "
+                f"Pendiente de cobro.",
+            )
+        else:
+            messages.success(
+                request,
+                f" Factura #{invoice.invoice_number} cobrada por C$ {subtotal:.2f}",
             )
 
-            for item_data in items_data:
-                InvoiceItem.objects.create(
-                    invoice=invoice,
-                    product=item_data["product"],
-                    quantity=item_data["quantity"],
-                    unit_price=item_data["unit_price"],
-                    total=item_data["total"],
-                )
-
-            if active_register:
-                orders.update(is_paid=True)
-
-                field_by_payment = {
-                    "PENDIENTE": "total_pendiente",
-                    "EFECTIVO": "total_contado",
-                    "TARJETA": "total_tarjeta_credito",
-                    "TARJETA_CREDITO": "total_tarjeta_credito",
-                    "TARJETA_DEBITO": "total_tarjeta_debito",
-                    "TRANSFERENCIA": "total_transferencia",
-                }
-                payment_field = field_by_payment.get(payment_type, "total_otros")
-                CashRegister.objects.filter(pk=active_register.pk).update(
-                    total_sales=F("total_sales") + subtotal,
-                    **{payment_field: F(payment_field) + subtotal},
-                )
-
-            if payment_type == "PENDIENTE":
-                messages.success(
-                    request,
-                    f" Factura #{invoice.invoice_number} guardada como credito - "
-                    f"Pendiente de cobro.",
-                )
-            else:
-                messages.success(
-                    request,
-                    f" Factura #{invoice.invoice_number} cobrada por C$ {subtotal:.2f}",
-                )
-
-            return redirect("print_invoice", invoice_id=invoice.id)
-
-    return render(
-        request,
-        "invoices/invoice_form.html",
-        {
-            "table": table,
-            "items": items_list,
-            "total": total,
-            "is_cashier": is_cashier,
-            "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
-        },
-    )
+        return redirect("print_invoice", invoice_id=invoice.id)
 
 
 @login_required
@@ -3433,8 +3464,6 @@ def update_invoice_payment(request, invoice_id):
             exchange_rate = cash_payment["exchange_rate"]
 
         manual_notes = request.POST.get("notes", "").strip()
-        from django.utils import timezone
-
         payment_datetime = timezone.localtime(timezone.now()).strftime(
             "%d/%m/%Y %H:%M:%S"
         )
@@ -3447,32 +3476,53 @@ def update_invoice_payment(request, invoice_id):
             f"{manual_notes}\n{auto_notes}".strip() if manual_notes else auto_notes
         )
 
+        payment_field = {
+            "EFECTIVO": "total_contado",
+            "TARJETA": "total_tarjeta_credito",
+            "TARJETA_CREDITO": "total_tarjeta_credito",
+            "TARJETA_DEBITO": "total_tarjeta_debito",
+            "TRANSFERENCIA": "total_transferencia",
+        }.get(payment_type, "total_otros")
+
         with transaction.atomic():
-            invoice.payment_type = payment_type
-            invoice.amount_received = amount_received
-            invoice.received_currency = received_currency
-            invoice.received_foreign_amount = received_foreign_amount
-            invoice.exchange_rate = exchange_rate
-            invoice.payment_date = timezone.now()
-            invoice.notes = combined_notes
-            invoice.save()
-
-            # El pendiente se descuenta del turno que emitió la factura.
-            if invoice.cash_register_id:
-                CashRegister.objects.filter(pk=invoice.cash_register_id).update(
-                    total_pendiente=F("total_pendiente") - invoice.total
-                )
-
-            payment_field = {
-                "EFECTIVO": "total_contado",
-                "TARJETA": "total_tarjeta_credito",
-                "TARJETA_CREDITO": "total_tarjeta_credito",
-                "TARJETA_DEBITO": "total_tarjeta_debito",
-                "TRANSFERENCIA": "total_transferencia",
-            }.get(payment_type, "total_otros")
-            CashRegister.objects.filter(pk=active_register.pk).update(
-                **{payment_field: F(payment_field) + invoice.total}
+            previous_register_id = (
+                Invoice.objects.filter(pk=invoice.pk)
+                .values_list("cash_register_id", flat=True)
+                .first()
             )
+            payment_date = timezone.now()
+            updated = Invoice.objects.filter(
+                pk=invoice.pk, payment_type="PENDIENTE"
+            ).update(
+                payment_type=payment_type,
+                amount_received=amount_received,
+                received_currency=received_currency,
+                received_foreign_amount=received_foreign_amount,
+                exchange_rate=exchange_rate,
+                payment_date=payment_date,
+                notes=combined_notes,
+                cash_register=active_register,
+            )
+            if not updated:
+                transaction.set_rollback(True)
+                messages.error(request, " Esta factura ya fue cobrada.")
+                return redirect("cash_register_list")
+
+            if previous_register_id == active_register.pk:
+                CashRegister.objects.filter(pk=active_register.pk).update(
+                    total_pendiente=F("total_pendiente") - invoice.total,
+                    **{payment_field: F(payment_field) + invoice.total},
+                )
+            else:
+                if previous_register_id:
+                    CashRegister.objects.filter(pk=previous_register_id).update(
+                        total_sales=F("total_sales") - invoice.total,
+                        total_pendiente=F("total_pendiente") - invoice.total,
+                    )
+                CashRegister.objects.filter(pk=active_register.pk).update(
+                    total_sales=F("total_sales") + invoice.total,
+                    **{payment_field: F(payment_field) + invoice.total},
+                )
 
         messages.success(
             request,
@@ -3725,15 +3775,6 @@ def cash_pending_invoices(request):
 @user_passes_test(user_can_manage_cash_register)
 def cash_register_open(request):
     """Abre un nuevo turno de caja."""
-    active = CashRegister.get_active()
-
-    if active:
-        messages.info(
-            request,
-            f" Ya hay un turno abierto desde {active.created_at.strftime('%H:%M')}",
-        )
-        return redirect("cash_register_detail", register_id=active.id)
-
     if request.method == "POST":
         try:
             opening_amount = Decimal(request.POST.get("opening_amount", "0"))
@@ -3741,15 +3782,48 @@ def cash_register_open(request):
             messages.error(request, " Monto de apertura inválido.")
             return redirect("cash_register_open")
 
-        cash_register = CashRegister.objects.create(
-            user=request.user,
-            opening_amount=opening_amount,
-        )
+        try:
+            with transaction.atomic():
+                active = (
+                    CashRegister.objects.select_for_update()
+                    .filter(closing_time__isnull=True)
+                    .order_by("-created_at", "-id")
+                    .first()
+                )
+                if active:
+                    messages.info(
+                        request,
+                        f" Ya hay un turno abierto desde {active.created_at.strftime('%H:%M')}",
+                    )
+                    return redirect("cash_register_detail", register_id=active.id)
+
+                cash_register = CashRegister.objects.create(
+                    user=request.user,
+                    opening_amount=opening_amount,
+                )
+        except IntegrityError:
+            active = CashRegister.get_active()
+            if active:
+                messages.info(
+                    request,
+                    f" Ya hay un turno abierto desde {active.created_at.strftime('%H:%M')}",
+                )
+                return redirect("cash_register_detail", register_id=active.id)
+            messages.error(request, " No se pudo abrir el turno. Intenta de nuevo.")
+            return redirect("cash_register_open")
 
         messages.success(
             request, f" Turno #{cash_register.id} abierto con C$ {opening_amount:.2f}"
         )
         return redirect("cash_register_detail", register_id=cash_register.id)
+
+    active = CashRegister.get_active()
+    if active:
+        messages.info(
+            request,
+            f" Ya hay un turno abierto desde {active.created_at.strftime('%H:%M')}",
+        )
+        return redirect("cash_register_detail", register_id=active.id)
 
     return render(request, "cash/register_open.html")
 
@@ -4061,6 +4135,7 @@ def purchase_detail(request, purchase_id):
 
 @login_required
 @user_passes_test(user_can_add_inventory_movement)
+@require_POST
 def purchase_cancel(request, purchase_id):
     """Cancela una compra y revierte los movimientos de inventario."""
     purchase = get_object_or_404(Purchase, id=purchase_id)
@@ -4092,6 +4167,7 @@ def purchase_cancel(request, purchase_id):
 
 @login_required
 @user_passes_test(user_can_add_inventory_movement)
+@require_POST
 def purchase_mark_paid(request, purchase_id):
     """Marca una compra a crédito como pagada (cambia a contado)."""
     purchase = get_object_or_404(Purchase, id=purchase_id)
@@ -4326,6 +4402,7 @@ def supplier_delete(request, supplier_id):
 
 @login_required
 @user_passes_test(user_can_add_inventory_movement)
+@require_POST
 def supplier_restore(request, supplier_id):
     """Restaura un proveedor eliminado."""
     supplier = get_object_or_404(Supplier.all_objects, id=supplier_id)

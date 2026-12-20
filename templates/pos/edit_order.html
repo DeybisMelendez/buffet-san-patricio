@@ -31,10 +31,6 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="is_paid" class="form-check-input" id="is_paid" {% if order.is_paid %}checked{% endif %}>
-                        <label class="form-check-label" for="is_paid">Marcar como pagado</label>
-                    </div>
                     <div class="d-grid d-sm-flex gap-2">
                         <a href="{% url 'order_detail' order.id %}" class="btn btn-secondary"><i class="material-icons">arrow_back</i> Cancelar</a>
                         <button type="button" class="btn btn-primary" id="saveBtn"><i class="material-icons">save</i> Guardar Cambios</button>
