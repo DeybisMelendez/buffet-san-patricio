@@ -26,10 +26,10 @@
                 <div class="card-header">
                     <h5 class="mb-0">Datos de la Compra</h5>
                 </div>
-                <div class="card-body">
-                    <div class="row g-3">
+                <div class="card-body py-3">
+                    <div class="row g-2">
                         <div class="col-12 col-md-4">
-                            <label for="supplier-display" class="form-label">Proveedor *</label>
+                            <label for="supplier-display" class="form-label small mb-1">Proveedor *</label>
                             <input type="hidden" name="supplier" id="supplier" value="">
                             <div class="input-group">
                                 <button type="button"
@@ -49,7 +49,7 @@
                             </div>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
-                            <label for="warehouse-display" class="form-label">Bodega *</label>
+                            <label for="warehouse-display" class="form-label small mb-1">Bodega *</label>
                             <input type="hidden" name="warehouse" id="warehouse" value="">
                             <button type="button"
                                     id="warehouse-display"
@@ -60,7 +60,7 @@
                             </button>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
-                            <label for="purchase_type-display" class="form-label">Tipo de Compra</label>
+                            <label for="purchase_type-display" class="form-label small mb-1">Tipo de Compra</label>
                             <input type="hidden" name="purchase_type" id="purchase_type" value="CASH">
                             <button type="button"
                                     id="purchase_type-display"
@@ -70,30 +70,28 @@
                                 <span class="material-icons">arrow_drop_down</span>
                             </button>
                         </div>
-                        <div class="col-12 col-sm-6 col-md-3">
-                            <label for="order_date" class="form-label">Fecha</label>
+                        <div class="col-12 col-sm-6 col-md-2">
+                            <label for="order_date" class="form-label small mb-1">Fecha</label>
                             <input type="date"
                                    name="order_date"
                                    id="order_date"
                                    class="form-control"
                                    value="">
                         </div>
-                        <div class="col-12 col-sm-6 col-md-2">
-                            <label for="reference_number" class="form-label">Referencia</label>
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label for="reference_number" class="form-label small mb-1">Referencia</label>
                             <input type="text"
                                    name="reference_number"
                                    id="reference_number"
                                    class="form-control"
                                    placeholder="Nº Factura">
                         </div>
-                    </div>
-                    <div class="row g-3 mt-2">
-                        <div class="col-12">
-                            <label for="notes" class="form-label">Notas</label>
+                        <div class="col-12 col-md-9">
+                            <label for="notes" class="form-label small mb-1">Notas</label>
                             <textarea name="notes"
                                       id="notes"
                                       class="form-control"
-                                      rows="2"
+                                      rows="1"
                                       placeholder="Observaciones adicionales..."></textarea>
                         </div>
                     </div>
@@ -107,43 +105,46 @@
                             <h5 class="mb-0">Ingredientes</h5>
                         </div>
                         <div class="card-body">
-                            <!-- Pestañas de bodega -->
-                            <div class="d-flex flex-wrap gap-2 mb-3" id="warehouse-tabs">
-                                {% for w in warehouses %}
-                                    <button type="button"
-                                            class="btn btn-outline-primary btn-sm"
-                                            data-warehouse="{{ w.name }}">{{ w.name }}</button>
-                                {% endfor %}
-                                {% if ingredients_without_warehouse %}
-                                    <button type="button"
-                                            class="btn btn-outline-primary btn-sm"
-                                            data-warehouse="__sin_bodega__">Sin bodega</button>
-                                {% endif %}
+                            <!-- Filtros: bodega y tipo de ingrediente -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <div class="btn-group btn-group-sm" id="warehouse-tabs" role="group" aria-label="Bodega">
+                                        {% for w in warehouses %}
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary"
+                                                    data-warehouse="{{ w.name }}">{{ w.name }}</button>
+                                        {% endfor %}
+                                        {% if ingredients_without_warehouse %}
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary"
+                                                    data-warehouse="__sin_bodega__">Sin bodega</button>
+                                        {% endif %}
+                                    </div>
+                                    <div class="btn-group btn-group-sm" id="type-tabs" role="group" aria-label="Tipo de ingrediente">
+                                        {% for type_value, type_display in ingredient_types %}
+                                            <button type="button"
+                                                    class="btn filter-type{% if forloop.first %} btn-primary active{% else %} btn-outline-secondary{% endif %}"
+                                                    data-type="{{ type_value }}">{{ type_display }}</button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <p class="text-body-secondary small mb-0" id="filter-label"></p>
                             </div>
-                            <!-- Filtro por tipo de ingrediente -->
-                            <div class="d-flex flex-wrap gap-2 mb-3" id="type-tabs">
-                                {% for type_value, type_display in ingredient_types %}
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-secondary filter-type{% if forloop.first %} active{% endif %}"
-                                            data-type="{{ type_value }}">{{ type_display }}</button>
-                                {% endfor %}
-                            </div>
-                            <p class="text-body-secondary small mb-3" id="filter-label"></p>
                             <!-- Grid de tarjetas de ingrediente -->
                             <div class="row g-2" id="ingredients-grid">
                                 {% for ing in ingredients %}
-                                    <div class="col-6 col-md-4 col-xxl-3 ingredient-cell"
+                                    <div class="col-6 col-sm-4 col-xl-3 ingredient-cell"
                                          data-warehouse="{% if ing.warehouse %}{{ ing.warehouse.name }}{% else %}__sin_bodega__{% endif %}"
                                          data-type="{{ ing.ingredient_type }}">
                                         <button type="button"
-                                                class="btn btn-outline-primary w-100 d-flex flex-column align-items-start justify-content-between text-start py-3 px-3 h-100 ingredient-btn"
+                                                class="btn btn-outline-primary w-100 d-flex flex-column align-items-start justify-content-between text-start py-2 px-2 h-100 ingredient-btn"
                                                 data-ingredient-id="{{ ing.id }}"
                                                 data-ingredient-name="{{ ing.name|escapejs }}"
                                                 data-ingredient-unit="{{ ing.unit }}"
                                                 data-ingredient-stock="{{ ing.stock_quantity }}"
                                                 title="{{ ing.name }}">
                                             <span class="ingredient-name">{{ ing.name }}</span>
-                                            <span class="small mt-2 stock-label">Stock: {{ ing.stock_quantity|floatformat:2 }} {{ ing.unit }}</span>
+                                            <span class="stock-label mt-1">Stock: {{ ing.stock_quantity|floatformat:2 }} {{ ing.unit }}</span>
                                         </button>
                                     </div>
                                 {% endfor %}
@@ -477,13 +478,13 @@
 {% endblock %}
 {% block extra_css %}
     <style>
-    /* Selectores con modal: mismo alto tactil que el resto del sistema */
+    /* Selectores con modal: alto compacto manteniendo area tactil */
     .selector-display {
-        min-height: 3rem;
+        min-height: 2.5rem;
     }
 
     .selector-display .material-icons {
-        font-size: 1.5rem;
+        font-size: 1.25rem;
     }
 
     .selector-option {
@@ -499,27 +500,22 @@
 
     /* Tarjeta de ingrediente: alto fijo para que el grid no se descuadre */
     .ingredient-btn {
-        min-height: 6.5rem;
-        padding-left: 0.85rem;
-        padding-right: 0.85rem;
+        min-height: 4.5rem;
     }
 
-    /* Nombre del ingrediente: maximo 2 lineas con puntos suspensivos.
-       Evita que nombres largos corten la tarjeta o la deformen. */
+    /* Nombre del ingrediente: una linea con puntos suspensivos para compactar */
     .ingredient-name {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
+        display: block;
+        width: 100%;
         overflow: hidden;
-        overflow-wrap: break-word;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         font-weight: 600;
-        font-size: 0.95rem;
-        line-height: 1.3;
+        font-size: 0.875rem;
+        line-height: 1.25;
         /* Texto claro y legible sobre el fondo de la tarjeta.
            Se usa --bs-body-color porque --bs-emphasis-color es negro en tema oscuro. */
         color: var(--bs-body-color);
-        /* Reserva el alto de 2 lineas para que todas las tarjetas queden iguales */
-        min-height: 2.6em;
     }
 
     /* Tarjeta seleccionada (pintada): texto blanco para contrastar con el fondo azul */
@@ -529,6 +525,7 @@
 
     /* Texto del stock: tono suave para que el nombre domine la tarjeta */
     .stock-label {
+        font-size: 0.75rem;
         color: var(--bs-secondary-color);
         opacity: 1;
     }
@@ -1160,11 +1157,11 @@
                 currentWarehouse = this.dataset.warehouse;
 
                 document.querySelectorAll('#warehouse-tabs button').forEach(function(btn) {
-                    btn.classList.remove('btn-primary');
-                    btn.classList.add('btn-outline-primary');
+                    btn.classList.remove('btn-primary', 'active');
+                    btn.classList.add('btn-outline-secondary');
                 });
-                this.classList.remove('btn-outline-primary');
-                this.classList.add('btn-primary');
+                this.classList.remove('btn-outline-secondary');
+                this.classList.add('btn-primary', 'active');
 
                 applyFilters();
             });
