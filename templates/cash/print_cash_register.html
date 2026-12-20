@@ -116,6 +116,10 @@
                 <div>+ Ventas Efectivo: C$ {{ register.total_contado|floatformat:2 }}</div>
                 <div class="border-bottom"></div>
                 <div class="fw-bold">= Esperado: C$ {{ expected|floatformat:2 }}</div>
+                {% if foreign_cash %}
+                    <div class="mt-1">Dólares recibidos: US$ {{ foreign_cash.usd_total|floatformat:2 }}</div>
+                    <div>Vuelto entregado: C$ {{ foreign_cash.change_total|floatformat:2 }}</div>
+                {% endif %}
             </div>
             <div class="border-bottom mb-2"></div>
             <div class="mb-1">
@@ -126,12 +130,8 @@
                         <td class="text-right">C$ {{ register.total_contado|floatformat:2 }}</td>
                     </tr>
                     <tr>
-                        <td>Tarjeta Credito:</td>
-                        <td class="text-right">C$ {{ register.total_tarjeta_credito|floatformat:2 }}</td>
-                    </tr>
-                    <tr>
-                        <td>Tarjeta Debito:</td>
-                        <td class="text-right">C$ {{ register.total_tarjeta_debito|floatformat:2 }}</td>
+                        <td>Tarjeta:</td>
+                        <td class="text-right">C$ {{ register.total_tarjeta_credito|add:register.total_tarjeta_debito|floatformat:2 }}</td>
                     </tr>
                     <tr>
                         <td>Transferencia:</td>

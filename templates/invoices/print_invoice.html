@@ -141,7 +141,12 @@
             <div class="mb-2">
                 <div>Tipo de Pago: {{ invoice.get_payment_type_display }}</div>
                 {% if invoice.payment_type == 'EFECTIVO' and invoice.amount_received %}
-                    <div>Recibido: C$ {{ invoice.amount_received|floatformat:2 }}</div>
+                    {% if invoice.received_currency == 'USD' and invoice.received_foreign_amount and invoice.exchange_rate %}
+                        <div>Recibido: US$ {{ invoice.received_foreign_amount|floatformat:2 }} × {{ invoice.exchange_rate|floatformat:4 }}</div>
+                        <div>Equivale a: C$ {{ invoice.amount_received|floatformat:2 }}</div>
+                    {% else %}
+                        <div>Recibido: C$ {{ invoice.amount_received|floatformat:2 }}</div>
+                    {% endif %}
                     <div class="fw-bold">Cambio: C$ {{ invoice.change_amount|floatformat:2 }}</div>
                 {% endif %}
             </div>

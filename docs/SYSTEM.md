@@ -210,15 +210,26 @@ Generación de facturas para las órdenes pagadas.
 - `subtotal`: Subtotal antes de impuestos
 - `total`: Total a pagar
 - `payment_type`: Método de pago
-- `amount_received`: Monto recibido (efectivo)
+- `amount_received`: Monto recibido en efectivo, siempre expresado en C$
+- `received_currency`: Moneda recibida (`NIO` o `USD`)
+- `received_foreign_amount`: Monto original en US$ cuando se paga en dólares
+- `exchange_rate`: Tipo de cambio usado (C$ por US$)
 - `payment_date`: Fecha de pago
 - `is_active`: Si la factura está activa
+
+**Pagos en dólares:** en el cobro en efectivo se puede elegir US$; el tipo de
+cambio es fijo y se toma de `BusinessProfile.exchange_rate`, configurable solo
+en `/server/business/`. El sistema convierte el monto a C$ y calcula el vuelto
+en córdobas; la venta y el arqueo siguen contabilizándose en C$. El detalle y el
+cierre del turno muestran un resumen de los dólares recibidos y el vuelto
+entregado para el conteo físico de caja.
 
 **Métodos de pago:**
 | Valor | Descripción |
 |-------|-------------|
-| `EFECTIVO` | Pago en efectivo |
-| `TARJETA_CREDITO` | Tarjeta de crédito |
+| `EFECTIVO` | Pago en efectivo (C$ o US$) |
+| `TARJETA` | Tarjeta (crédito o débito) |
+| `TARJETA_CREDITO` | Tarjeta de crédito (histórico) |
 | `TARJETA_DEBITO` | Tarjeta de débito |
 | `TRANSFERENCIA` | Transferencia bancaria |
 | `OTRO` | Otro método |

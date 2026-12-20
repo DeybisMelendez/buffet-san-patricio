@@ -61,6 +61,12 @@ class BusinessProfile(SingletonModel):
     slogan = models.CharField(
         max_length=255, blank=True, default="", verbose_name="Eslogan"
     )
+    exchange_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=4,
+        default=Decimal("0"),
+        verbose_name="Tipo de cambio (C$ por US$)",
+    )
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Actualizado")
 
     class Meta:

@@ -1,6 +1,6 @@
 import csv
 from datetime import datetime, time, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -3092,6 +3092,70 @@ def api_warehouses(request):
 # ==========================
 
 
+def parse_cash_payment(request, total):
+    """
+    Valida el pago en efectivo (C$ o US$) y devuelve los datos normalizados.
+
+    El monto recibido en dólares se convierte a córdobas con el tipo de cambio
+    indicado; el vuelto siempre se calcula y entrega en córdobas.
+    """
+    currency = request.POST.get("received_currency", "NIO")
+    if currency not in ("NIO", "USD"):
+        return None, " Moneda recibida invalida."
+
+    amount_str = request.POST.get("amount_received", "").strip()
+    if not amount_str:
+        return None, " Debe ingresar el monto recibido."
+
+    try:
+        amount = Decimal(amount_str)
+    except (InvalidOperation, TypeError, ValueError):
+        return None, " Monto recibido invalido."
+
+    if not amount.is_finite() or amount <= 0:
+        return None, " Monto recibido invalido."
+    amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    foreign_amount = None
+    exchange_rate = None
+    if currency == "USD":
+        exchange_rate = BusinessProfile.get_solo().exchange_rate
+        if exchange_rate is None or exchange_rate <= 0:
+            return None, " Tipo de cambio no configurado."
+        exchange_rate = exchange_rate.quantize(
+            Decimal("0.0001"), rounding=ROUND_HALF_UP
+        )
+        if exchange_rate <= 0:
+            return None, " Tipo de cambio no configurado."
+        foreign_amount = amount
+        amount_received = (amount * exchange_rate).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+    else:
+        amount_received = amount
+
+    if amount_received < total:
+        if currency == "USD":
+            return (
+                None,
+                f" El monto recibido (US$ {foreign_amount:.2f} = C$ "
+                f"{amount_received:.2f}) es menor que el total de la factura "
+                f"(C$ {total:.2f}).",
+            )
+        return (
+            None,
+            f" El monto recibido (C$ {amount_received:.2f}) es menor "
+            f"que el total de la factura (C$ {total:.2f}).",
+        )
+
+    return {
+        "currency": currency,
+        "foreign_amount": foreign_amount,
+        "exchange_rate": exchange_rate,
+        "amount_received": amount_received,
+    }, None
+
+
 @login_required
 @user_passes_test(user_can_invoice)
 def invoice_table(request, table_id):
@@ -3131,7 +3195,6 @@ def invoice_table(request, table_id):
         if not is_cashier and payment_type != "PENDIENTE":
             messages.error(request, " Solo un cajero puede procesar el cobro.")
             return redirect("table_orders", table_id=table.id)
-        amount_received_str = request.POST.get("amount_received", "").strip()
 
         with transaction.atomic():
             subtotal = Decimal("0")
@@ -3163,13 +3226,13 @@ def invoice_table(request, table_id):
                 return redirect("table_orders", table_id=table.id)
 
             amount_received = None
+            received_currency = "NIO"
+            received_foreign_amount = None
+            exchange_rate = None
             if payment_type == "EFECTIVO":
-                try:
-                    amount_received = (
-                        Decimal(amount_received_str) if amount_received_str else None
-                    )
-                except (InvalidOperation, TypeError, ValueError):
-                    messages.error(request, " Monto recibido invalido.")
+                cash_payment, payment_error = parse_cash_payment(request, total)
+                if payment_error:
+                    messages.error(request, payment_error)
                     return render(
                         request,
                         "invoices/invoice_form.html",
@@ -3178,26 +3241,13 @@ def invoice_table(request, table_id):
                             "items": items_list,
                             "total": total,
                             "is_cashier": is_cashier,
+                            "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
                         },
                     )
-
-                # El monto recibido no puede ser menor que el total a pagar
-                if amount_received is not None and amount_received < total:
-                    messages.error(
-                        request,
-                        f" El monto recibido (C$ {amount_received:.2f}) es menor "
-                        f"que el total de la factura (C$ {total:.2f}).",
-                    )
-                    return render(
-                        request,
-                        "invoices/invoice_form.html",
-                        {
-                            "table": table,
-                            "items": items_list,
-                            "total": total,
-                            "is_cashier": is_cashier,
-                        },
-                    )
+                amount_received = cash_payment["amount_received"]
+                received_currency = cash_payment["currency"]
+                received_foreign_amount = cash_payment["foreign_amount"]
+                exchange_rate = cash_payment["exchange_rate"]
 
             manual_notes = request.POST.get("notes", "").strip()
             auto_notes = ""
@@ -3221,6 +3271,9 @@ def invoice_table(request, table_id):
                 total=subtotal,
                 payment_type=payment_type,
                 amount_received=amount_received,
+                received_currency=received_currency,
+                received_foreign_amount=received_foreign_amount,
+                exchange_rate=exchange_rate,
                 notes=combined_notes,
             )
 
@@ -3239,6 +3292,7 @@ def invoice_table(request, table_id):
                 field_by_payment = {
                     "PENDIENTE": "total_pendiente",
                     "EFECTIVO": "total_contado",
+                    "TARJETA": "total_tarjeta_credito",
                     "TARJETA_CREDITO": "total_tarjeta_credito",
                     "TARJETA_DEBITO": "total_tarjeta_debito",
                     "TRANSFERENCIA": "total_transferencia",
@@ -3271,6 +3325,7 @@ def invoice_table(request, table_id):
             "items": items_list,
             "total": total,
             "is_cashier": is_cashier,
+            "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
         },
     )
 
@@ -3352,21 +3407,24 @@ def update_invoice_payment(request, invoice_id):
 
     if request.method == "POST":
         payment_type = request.POST.get("payment_type", "EFECTIVO")
-        amount_received_str = request.POST.get("amount_received", "").strip()
 
         if payment_type == "PENDIENTE":
             messages.error(request, " Debe seleccionar un tipo de pago valido.")
             return redirect("update_invoice_payment", invoice_id=invoice_id)
 
         amount_received = None
+        received_currency = "NIO"
+        received_foreign_amount = None
+        exchange_rate = None
         if payment_type == "EFECTIVO":
-            try:
-                amount_received = (
-                    Decimal(amount_received_str) if amount_received_str else None
-                )
-            except (InvalidOperation, TypeError, ValueError):
-                messages.error(request, " Monto recibido invalido.")
+            cash_payment, payment_error = parse_cash_payment(request, invoice.total)
+            if payment_error:
+                messages.error(request, payment_error)
                 return redirect("update_invoice_payment", invoice_id=invoice_id)
+            amount_received = cash_payment["amount_received"]
+            received_currency = cash_payment["currency"]
+            received_foreign_amount = cash_payment["foreign_amount"]
+            exchange_rate = cash_payment["exchange_rate"]
 
         manual_notes = request.POST.get("notes", "").strip()
         from django.utils import timezone
@@ -3386,6 +3444,9 @@ def update_invoice_payment(request, invoice_id):
         with transaction.atomic():
             invoice.payment_type = payment_type
             invoice.amount_received = amount_received
+            invoice.received_currency = received_currency
+            invoice.received_foreign_amount = received_foreign_amount
+            invoice.exchange_rate = exchange_rate
             invoice.payment_date = timezone.now()
             invoice.notes = combined_notes
             invoice.save()
@@ -3398,6 +3459,7 @@ def update_invoice_payment(request, invoice_id):
 
             payment_field = {
                 "EFECTIVO": "total_contado",
+                "TARJETA": "total_tarjeta_credito",
                 "TARJETA_CREDITO": "total_tarjeta_credito",
                 "TARJETA_DEBITO": "total_tarjeta_debito",
                 "TRANSFERENCIA": "total_transferencia",
@@ -3415,7 +3477,10 @@ def update_invoice_payment(request, invoice_id):
     return render(
         request,
         "invoices/update_payment.html",
-        {"invoice": invoice},
+        {
+            "invoice": invoice,
+            "default_exchange_rate": BusinessProfile.get_solo().exchange_rate,
+        },
     )
 
 
@@ -3567,9 +3632,34 @@ def print_cash_register(request, register_id):
             "company": company,
             "expected": expected,
             "total_cobrado": total_cobrado,
+            "foreign_cash": get_foreign_cash_summary(cash_register),
             "back_url": reverse("cash_register_list"),
         },
     )
+
+
+def get_foreign_cash_summary(cash_register):
+    """
+    Resumen informativo de los pagos en dólares del turno.
+
+    La venta se contabiliza en C$; aquí solo se muestran los dólares recibidos
+    y el vuelto entregado en córdobas para el conteo físico de caja.
+    """
+    invoices = Invoice.objects.filter(
+        cash_register=cash_register,
+        payment_type="EFECTIVO",
+        received_currency="USD",
+    )
+    usd_total = Decimal("0")
+    change_total = Decimal("0")
+    count = 0
+    for invoice in invoices:
+        usd_total += invoice.received_foreign_amount or Decimal("0")
+        change_total += invoice.change_amount or Decimal("0")
+        count += 1
+    if not count:
+        return None
+    return {"count": count, "usd_total": usd_total, "change_total": change_total}
 
 
 # ==========================
@@ -3698,6 +3788,7 @@ def cash_register_detail(request, register_id):
             "invoices": invoices,
             "expected": expected,
             "total_cobrado": total_cobrado,
+            "foreign_cash": get_foreign_cash_summary(cash_register),
         },
     )
 
@@ -3742,7 +3833,11 @@ def cash_register_close(request, register_id):
     return render(
         request,
         "cash/register_close.html",
-        {"register": cash_register, "expected": expected},
+        {
+            "register": cash_register,
+            "expected": expected,
+            "foreign_cash": get_foreign_cash_summary(cash_register),
+        },
     )
 
 

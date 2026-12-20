@@ -18,6 +18,7 @@ class BusinessProfileForm(forms.ModelForm):
             "phone",
             "email",
             "slogan",
+            "exchange_rate",
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
@@ -27,6 +28,9 @@ class BusinessProfileForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "slogan": forms.TextInput(attrs={"class": "form-control"}),
             "logo": forms.ClearableFileInput(attrs={"class": "form-control"}),
+            "exchange_rate": forms.NumberInput(
+                attrs={"class": "form-control", "step": "0.0001", "min": "0"}
+            ),
         }
 
 

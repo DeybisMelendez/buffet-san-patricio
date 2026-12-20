@@ -320,6 +320,7 @@ class OrderItem(models.Model):
 class Invoice(models.Model):
     PAYMENT_TYPES = [
         ("EFECTIVO", "Efectivo"),
+        ("TARJETA", "Tarjeta"),
         ("TARJETA_CREDITO", "Tarjeta Crédito"),
         ("TARJETA_DEBITO", "Tarjeta Débito"),
         ("TRANSFERENCIA", "Transferencia"),
@@ -362,6 +363,26 @@ class Invoice(models.Model):
         null=True,
         blank=True,
         verbose_name="Monto recibido",
+    )
+    received_currency = models.CharField(
+        max_length=3,
+        choices=[("NIO", "Córdobas"), ("USD", "Dólares")],
+        default="NIO",
+        verbose_name="Moneda recibida",
+    )
+    received_foreign_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Monto recibido en moneda extranjera",
+    )
+    exchange_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        verbose_name="Tipo de cambio",
     )
     payment_date = models.DateTimeField(
         null=True,

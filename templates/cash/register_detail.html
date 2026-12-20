@@ -73,6 +73,15 @@
                 </div>
             </div>
         </div>
+        {% if foreign_cash %}
+            <div class="alert alert-info">
+                <strong>Pagos en dólares en el turno:</strong>
+                {{ foreign_cash.count }} factura{{ foreign_cash.count|pluralize:"s" }},
+                US$ {{ foreign_cash.usd_total|floatformat:2|intcomma }} recibidos y
+                C$ {{ foreign_cash.change_total|floatformat:2|intcomma }} entregados como vuelto.
+                Para el conteo físico, incluya los dólares en caja convertidos al tipo de cambio usado.
+            </div>
+        {% endif %}
         <div class="card mb-4">
             <div class="card-header">
                 <h5 class="mb-0">Desglose de Ventas por Tipo de Pago</h5>
@@ -95,15 +104,9 @@
                             </tr>
                             <tr>
                                 <td>
-                                    <i class="material-icons text-info me-2">credit_card</i> Tarjeta Credito
+                                    <i class="material-icons text-info me-2">credit_card</i> Tarjeta
                                 </td>
-                                <td class="text-end">C$ {{ register.total_tarjeta_credito|floatformat:2|intcomma }}</td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <i class="material-icons text-primary me-2">credit_card</i> Tarjeta Debito
-                                </td>
-                                <td class="text-end">C$ {{ register.total_tarjeta_debito|floatformat:2|intcomma }}</td>
+                                <td class="text-end">C$ {{ register.total_tarjeta_credito|add:register.total_tarjeta_debito|floatformat:2|intcomma }}</td>
                             </tr>
                             <tr>
                                 <td>
