@@ -259,6 +259,10 @@ var productsData = {
 
 var currentProductId = null;
 var qtyModalInstance = null;
+/* En movil el campo es solo lectura para evitar el teclado nativo; en escritorio
+   se permite escribir normalmente. */
+var qtyTouchMode = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+var qtyModalOpen = false;
 /* Indica si el usuario ya tecleo un numero en el teclado del modal.
    Sirve para que el primer toque reemplace el valor previo en lugar de concatenarlo. */
 var qtyUserTyped = false;
@@ -341,6 +345,11 @@ function openQtyModal(productId) {
 
     if (qtyModalInstance) {
         qtyModalInstance.show();
+    }
+
+    if (!qtyTouchMode) {
+        input.focus();
+        input.select();
     }
 }
 
@@ -558,8 +567,34 @@ function updateSummary() {
 // Init on load
 document.addEventListener('DOMContentLoaded', function() {
     var modalEl = document.getElementById('qtyModal');
+    var qtyInput = document.getElementById('qtyInput');
     if (typeof bootstrap !== 'undefined' && modalEl) {
         qtyModalInstance = new bootstrap.Modal(modalEl);
+        modalEl.addEventListener('show.bs.modal', function() {
+            qtyModalOpen = true;
+        });
+        modalEl.addEventListener('hidden.bs.modal', function() {
+            qtyModalOpen = false;
+        });
+        modalEl.addEventListener('shown.bs.modal', function() {
+            if (!qtyTouchMode && qtyInput) {
+                qtyInput.focus();
+                qtyInput.select();
+            }
+        });
+    }
+
+    if (!qtyTouchMode && qtyInput) {
+        qtyInput.removeAttribute('readonly');
+        qtyInput.removeAttribute('inputmode');
+        qtyInput.addEventListener('input', function() {
+            var digits = this.value.replace(/[^0-9]/g, '').slice(-3);
+            if (this.value !== digits) {
+                this.value = digits;
+            }
+            qtyUserTyped = true;
+            updateModalSubtotal();
+        });
     }
 
     // Botones de producto: abrir modal de cantidad
@@ -582,22 +617,25 @@ document.addEventListener('DOMContentLoaded', function() {
         confirmBtn.addEventListener('click', applyQty);
     }
 
-    // Teclado fisico (para uso con mouse/teclado en escritorio)
+    // Teclado fisico (para uso con mouse/teclado en escritorio y respaldo en movil)
     document.addEventListener('keydown', function(event) {
-        if (!document.getElementById('qtyModal').classList.contains('show')) {
+        if (!qtyModalOpen) {
             return;
         }
 
         if (event.key === 'Enter') {
             event.preventDefault();
             applyQty();
-        } else if (event.key === 'Backspace') {
-            event.preventDefault();
-            pressQtyKey('backspace');
         } else if (event.key === 'Escape') {
             if (qtyModalInstance) {
                 qtyModalInstance.hide();
             }
+        } else if (!qtyTouchMode && event.target === qtyInput) {
+            // En escritorio el campo editable maneja digitos y Backspace de forma nativa
+            return;
+        } else if (event.key === 'Backspace') {
+            event.preventDefault();
+            pressQtyKey('backspace');
         } else if (/^[0-9]$/.test(event.key)) {
             pressQtyKey(event.key);
         }

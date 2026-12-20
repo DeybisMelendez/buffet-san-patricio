@@ -35,6 +35,43 @@
 
         var currentCurrency = 'NIO';
         var amountTyped = false;
+        /* En movil el campo es solo lectura para evitar el teclado nativo; en escritorio
+           se permite escribir normalmente. */
+        var touchMode = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        var modalOpen = false;
+
+        modalEl.addEventListener('show.bs.modal', function() {
+            modalOpen = true;
+        });
+        modalEl.addEventListener('hidden.bs.modal', function() {
+            modalOpen = false;
+        });
+
+        if (!touchMode && amountInput) {
+            amountInput.removeAttribute('readonly');
+            amountInput.removeAttribute('inputmode');
+            amountInput.addEventListener('input', function() {
+                this.value = sanitizeAmount(this.value.replace(/,/g, '.'));
+                amountTyped = true;
+                updateAmountView();
+            });
+        }
+
+        function sanitizeAmount(value) {
+            var text = value;
+            var dotIndex = text.indexOf('.');
+            var intPart = dotIndex === -1 ? text : text.slice(0, dotIndex);
+            var decPart = dotIndex === -1 ? '' : text.slice(dotIndex + 1);
+
+            intPart = intPart.replace(/[^0-9]/g, '');
+            decPart = decPart.replace(/[^0-9]/g, '').slice(0, 2);
+            intPart = intPart.slice(0, 7 - decPart.length).replace(/^0+(?=\d)/, '');
+
+            if (dotIndex === -1) {
+                return intPart;
+            }
+            return (intPart === '' ? '0' : intPart) + '.' + decPart;
+        }
 
         function currentRate() {
             return parseFloat(modalEl.dataset.exchangeRate) || 0;
@@ -168,6 +205,10 @@
             if (currencyLabel) currencyLabel.textContent = currency === 'USD' ? 'US$' : 'C$';
             amountInput.value = currency === 'USD' ? '' : total.toFixed(2);
             updateAmountView();
+            if (!touchMode) {
+                amountInput.focus();
+                amountInput.select();
+            }
         }
 
         function submitForm(payment, currency, rate, amount) {
@@ -219,7 +260,7 @@
         }
 
         document.addEventListener('keydown', function(event) {
-            if (!modalEl.classList.contains('show')) return;
+            if (!modalOpen) return;
             if (amountStep.style.display === 'none') return;
 
             if (event.key === 'Enter') {
@@ -227,10 +268,13 @@
                 if (confirmBtn && !confirmBtn.disabled) {
                     confirmBtn.click();
                 }
+            } else if (!touchMode && event.target === amountInput) {
+                // En escritorio el campo editable maneja digitos, punto y Backspace de forma nativa
+                return;
             } else if (event.key === 'Backspace') {
                 event.preventDefault();
                 pressAmountKey('backspace');
-            } else if (event.key === '.') {
+            } else if (event.key === '.' || event.key === ',') {
                 pressAmountKey('dot');
             } else if (/^[0-9]$/.test(event.key)) {
                 pressAmountKey(event.key);

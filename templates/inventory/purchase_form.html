@@ -613,6 +613,10 @@
 
     var currentIngredientId = null;
     var qtyModalInstance = null;
+    /* En movil el campo es solo lectura para evitar el teclado nativo; en escritorio
+       se permite escribir normalmente. */
+    var qtyTouchMode = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var qtyModalOpen = false;
     var selectorConfigs = {
         supplier: {
             modalId: 'supplierModal',
@@ -812,6 +816,12 @@
 
         if (qtyModalInstance) {
             qtyModalInstance.show();
+        }
+
+        if (!qtyTouchMode) {
+            input.focus();
+            input.select();
+        } else if (qtyModalInstance) {
             // Enfoca el campo de costo para escribir rapido despues de la cantidad
             window.setTimeout(function() {
                 costInput.focus();
@@ -1091,8 +1101,31 @@
     // Init on load
     document.addEventListener('DOMContentLoaded', function() {
         var modalEl = document.getElementById('qtyModal');
+        var qtyInput = document.getElementById('qtyInput');
         if (typeof bootstrap !== 'undefined' && modalEl) {
             qtyModalInstance = new bootstrap.Modal(modalEl);
+            modalEl.addEventListener('show.bs.modal', function() {
+                qtyModalOpen = true;
+            });
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                qtyModalOpen = false;
+            });
+            modalEl.addEventListener('shown.bs.modal', function() {
+                if (!qtyTouchMode && qtyInput) {
+                    qtyInput.focus();
+                    qtyInput.select();
+                }
+            });
+        }
+
+        if (!qtyTouchMode && qtyInput) {
+            qtyInput.removeAttribute('readonly');
+            qtyInput.removeAttribute('inputmode');
+            qtyInput.addEventListener('input', function() {
+                this.value = sanitizeQty(this.value.replace(/,/g, '.'));
+                qtyUserTyped = true;
+                updateModalSubtotal();
+            });
         }
 
         // Selectores con modal (proveedor, bodega, tipo de compra)
@@ -1153,9 +1186,9 @@
             });
         });
 
-        // Teclado fisico (para uso con mouse/teclado en escritorio)
+        // Teclado fisico (para uso con mouse/teclado en escritorio y respaldo en movil)
         document.addEventListener('keydown', function(event) {
-            if (!document.getElementById('qtyModal').classList.contains('show')) {
+            if (!qtyModalOpen) {
                 return;
             }
 
@@ -1171,13 +1204,16 @@
             if (event.key === 'Enter') {
                 event.preventDefault();
                 applyQty();
-            } else if (event.key === 'Backspace') {
-                event.preventDefault();
-                pressQtyKey('backspace');
             } else if (event.key === 'Escape') {
                 if (qtyModalInstance) {
                     qtyModalInstance.hide();
                 }
+            } else if (!qtyTouchMode && event.target === qtyInput) {
+                // En escritorio el campo editable maneja digitos, punto y Backspace de forma nativa
+                return;
+            } else if (event.key === 'Backspace') {
+                event.preventDefault();
+                pressQtyKey('backspace');
             } else if (/^[0-9]$/.test(event.key)) {
                 pressQtyKey(event.key);
             } else if (event.key === '.' || event.key === ',') {

@@ -325,6 +325,32 @@
         var hidden = document.getElementById('closing_amount');
         var input = document.getElementById('closingAmountInput');
         var confirmBtn = document.getElementById('closingAmountConfirmBtn');
+        /* En movil el campo es solo lectura para evitar el teclado nativo; en escritorio
+           se permite escribir normalmente. */
+        var touchMode = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        var modalOpen = false;
+
+        modalEl.addEventListener('show.bs.modal', function() {
+            modalOpen = true;
+        });
+        modalEl.addEventListener('hidden.bs.modal', function() {
+            modalOpen = false;
+        });
+        modalEl.addEventListener('shown.bs.modal', function() {
+            if (!touchMode) {
+                input.focus();
+                input.select();
+            }
+        });
+
+        if (!touchMode) {
+            input.removeAttribute('readonly');
+            input.removeAttribute('inputmode');
+            input.addEventListener('input', function() {
+                input.value = sanitizeAmount(input.value.replace(/,/g, '.'));
+                userTyped = true;
+            });
+        }
 
         var MAX_INTEGER_DIGITS = 10;
         var MAX_DECIMALS = 2;
@@ -394,6 +420,10 @@
             input.value = formatAmountValue(hidden.value);
             userTyped = false;
             modal.show();
+            if (!touchMode) {
+                input.focus();
+                input.select();
+            }
         }
 
         function applyAmount() {
@@ -428,11 +458,14 @@
         confirmBtn.addEventListener('click', applyAmount);
 
         document.addEventListener('keydown', function(event) {
-            if (!modalEl.classList.contains('show')) return;
+            if (!modalOpen) return;
 
             if (event.key === 'Enter') {
                 event.preventDefault();
                 applyAmount();
+            } else if (!touchMode && event.target === input) {
+                // En escritorio el campo editable maneja digitos, punto y Backspace de forma nativa
+                return;
             } else if (event.key === 'Backspace') {
                 event.preventDefault();
                 pressAmountKey('backspace');

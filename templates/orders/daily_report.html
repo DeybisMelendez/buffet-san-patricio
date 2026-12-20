@@ -540,6 +540,11 @@
             var amountUserTyped = false;
             var amountModalInstance = null;
             var amountModalEl = document.getElementById('amountModal');
+            var amountModalInput = document.getElementById('amountModalInput');
+            /* En movil el campo es solo lectura para evitar el teclado nativo; en escritorio
+               se permite escribir normalmente. */
+            var amountTouchMode = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+            var amountModalOpen = false;
             var currentConceptRow = null;
             var conceptModalInstance = null;
             var conceptModalEl = document.getElementById('conceptModal');
@@ -549,6 +554,27 @@
 
             if (amountModalEl && typeof bootstrap !== 'undefined') {
                 amountModalInstance = new bootstrap.Modal(amountModalEl);
+                amountModalEl.addEventListener('show.bs.modal', function() {
+                    amountModalOpen = true;
+                });
+                amountModalEl.addEventListener('hidden.bs.modal', function() {
+                    amountModalOpen = false;
+                });
+                amountModalEl.addEventListener('shown.bs.modal', function() {
+                    if (!amountTouchMode && amountModalInput) {
+                        amountModalInput.focus();
+                        amountModalInput.select();
+                    }
+                });
+            }
+
+            if (!amountTouchMode && amountModalInput) {
+                amountModalInput.removeAttribute('readonly');
+                amountModalInput.removeAttribute('inputmode');
+                amountModalInput.addEventListener('input', function() {
+                    this.value = sanitizeAmount(this.value.replace(/,/g, '.'));
+                    amountUserTyped = true;
+                });
             }
             if (conceptModalEl && typeof bootstrap !== 'undefined') {
                 conceptModalInstance = new bootstrap.Modal(conceptModalEl);
@@ -813,6 +839,10 @@
                 if (amountModalInstance) {
                     amountModalInstance.show();
                 }
+                if (!amountTouchMode) {
+                    modalInput.focus();
+                    modalInput.select();
+                }
             }
 
             function applyAmount() {
@@ -1067,6 +1097,26 @@
                     currentAmountInput = null;
                 });
             }
+
+            // Teclado fisico (para uso con mouse/teclado en escritorio y respaldo en movil)
+            document.addEventListener('keydown', function(event) {
+                if (!amountModalOpen) return;
+
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    applyAmount();
+                } else if (!amountTouchMode && event.target === amountModalInput) {
+                    // En escritorio el campo editable maneja digitos, punto y Backspace de forma nativa
+                    return;
+                } else if (event.key === 'Backspace') {
+                    event.preventDefault();
+                    pressAmountKey('backspace');
+                } else if (event.key === '.' || event.key === ',') {
+                    pressAmountKey('.');
+                } else if (/^[0-9]$/.test(event.key)) {
+                    pressAmountKey(event.key);
+                }
+            });
 
             form.addEventListener('input', updateTotals);
             updateTotals();
