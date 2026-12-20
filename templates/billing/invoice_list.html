@@ -143,9 +143,9 @@
             enabled: true,
             limit: 25,
             limits: [10, 25, 50, 100],
-            summary: true,
-            labels: { first: '«', last: '»', prev: '‹', next: '›' }
-        }
+            summary: true
+        },
+        language: GridUtils.language('Buscar factura...')
     }).render(container);
 
     grid.on('ready', function() {

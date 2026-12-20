@@ -88,6 +88,16 @@
 }
 
 [data-bs-theme="dark"] .table-light {
+    /* Las celdas toman el fondo de --bs-table-bg, no del contenedor */
+    --bs-table-color: #e0e0e0;
+    --bs-table-bg: #2d2d44;
+    --bs-table-border-color: #495057;
+    --bs-table-striped-bg: #252540;
+    --bs-table-striped-color: #e0e0e0;
+    --bs-table-active-bg: #3d3d5c;
+    --bs-table-active-color: #ffffff;
+    --bs-table-hover-bg: #3d3d5c;
+    --bs-table-hover-color: #ffffff;
     background-color: #2d2d44;
     color: #e0e0e0;
 }
@@ -210,6 +220,11 @@
 [data-bs-theme="dark"] .gridjs-pagination {
     background-color: #2d2d44;
     border-color: #495057;
+    color: #e0e0e0;
+}
+
+[data-bs-theme="dark"] .gridjs-pagination .gridjs-summary {
+    color: #e0e0e0;
 }
 
 [data-bs-theme="dark"] .gridjs-pagination .gridjs-pages button {
@@ -222,7 +237,8 @@
     background-color: #4d4d6c;
 }
 
-[data-bs-theme="dark"] .gridjs-pagination .gridjs-pages button.gridjs-current {
+[data-bs-theme="dark"] .gridjs-pagination .gridjs-pages button.gridjs-current,
+[data-bs-theme="dark"] .gridjs-pagination .gridjs-pages button.gridjs-currentPage {
     background-color: #0d6efd;
     color: #ffffff;
 }

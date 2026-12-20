@@ -20,123 +20,78 @@
         </div>
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-6 col-md-3">
-            <div class="card h-100">
-                <div class="card-body text-center">
-                    <h6 class="text-muted mb-1">Estado</h6>
-                    {% if purchase.status == 'ACTIVE' %}
-                        <span class="badge bg-success fs-6">Activa</span>
-                    {% elif purchase.status == 'COMPLETED' %}
-                        <span class="badge bg-primary fs-6">Completada</span>
-                    {% else %}
-                        <span class="badge bg-danger fs-6">Cancelada</span>
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center gap-2">
+            <h5 class="mb-0">Datos de la Compra</h5>
+            {% if purchase.status == 'ACTIVE' %}
+                <span class="badge bg-success">Activa</span>
+            {% elif purchase.status == 'COMPLETED' %}
+                <span class="badge bg-primary">Completada</span>
+            {% else %}
+                <span class="badge bg-danger">Cancelada</span>
+            {% endif %}
+        </div>
+        <div class="card-body py-3">
+            <div class="row g-2">
+                <div class="col-12 col-md-4">
+                    <div class="form-label small text-muted mb-1">Proveedor</div>
+                    <div class="fw-semibold">{{ purchase.supplier.name }}</div>
+                    {% if purchase.supplier.contact_name or purchase.supplier.phone or purchase.supplier.email %}
+                        <div class="small text-body-secondary">
+                            {% if purchase.supplier.contact_name %}{{ purchase.supplier.contact_name }}{% endif %}
+                            {% if purchase.supplier.phone %}{% if purchase.supplier.contact_name %} · {% endif %}{{ purchase.supplier.phone }}{% endif %}
+                            {% if purchase.supplier.email %}{% if purchase.supplier.contact_name or purchase.supplier.phone %} · {% endif %}{{ purchase.supplier.email }}{% endif %}
+                        </div>
                     {% endif %}
                 </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card h-100">
-                <div class="card-body text-center">
-                    <h6 class="text-muted mb-1">Tipo</h6>
-                    <span class="fs-6">{{ purchase.get_purchase_type_display }}</span>
+                <div class="col-6 col-md-3">
+                    <div class="form-label small text-muted mb-1">Bodega</div>
+                    <div class="fw-semibold">{{ purchase.warehouse.name }}</div>
                 </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card h-100">
-                <div class="card-body text-center">
-                    <h6 class="text-muted mb-1">Total</h6>
-                    <span class="fs-5 fw-bold text-success">C$ {{ purchase.total_amount|intcomma }}</span>
+                <div class="col-6 col-md-3">
+                    <div class="form-label small text-muted mb-1">Tipo</div>
+                    <div class="fw-semibold">{{ purchase.get_purchase_type_display }}</div>
                 </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card h-100">
-                <div class="card-body text-center">
-                    <h6 class="text-muted mb-1">Fecha</h6>
-                    <span class="fs-6">{{ purchase.order_date }}</span>
+                <div class="col-6 col-md-2">
+                    <div class="form-label small text-muted mb-1">Fecha</div>
+                    <div class="fw-semibold">{{ purchase.order_date }}</div>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-3">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Datos del Proveedor</h5>
+                <div class="col-6 col-md-3">
+                    <div class="form-label small text-muted mb-1">Referencia</div>
+                    <div class="fw-semibold">{{ purchase.reference_number|default:"—" }}</div>
                 </div>
-                <div class="card-body">
-                    <table class="table table-sm mb-0">
-                        <tr>
-                            <th class="text-muted w-25">Nombre:</th>
-                            <td>{{ purchase.supplier.name }}</td>
-                        </tr>
-                        {% if purchase.supplier.contact_name %}
-                        <tr>
-                            <th class="text-muted">Contacto:</th>
-                            <td>{{ purchase.supplier.contact_name }}</td>
-                        </tr>
-                        {% endif %}
-                        {% if purchase.supplier.phone %}
-                        <tr>
-                            <th class="text-muted">Teléfono:</th>
-                            <td>{{ purchase.supplier.phone }}</td>
-                        </tr>
-                        {% endif %}
-                        {% if purchase.supplier.email %}
-                        <tr>
-                            <th class="text-muted">Email:</th>
-                            <td>{{ purchase.supplier.email }}</td>
-                        </tr>
-                        {% endif %}
-                    </table>
+                {% if purchase.created_by %}
+                <div class="col-6 col-md-3">
+                    <div class="form-label small text-muted mb-1">Creado por</div>
+                    <div class="fw-semibold">{{ purchase.created_by.username }}</div>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Datos de la Compra</h5>
+                {% endif %}
+                <div class="col-6 col-md-3">
+                    <div class="form-label small text-muted mb-1">Subtotal</div>
+                    <div class="fw-semibold">C$ {{ purchase.subtotal|intcomma }}</div>
                 </div>
-                <div class="card-body">
-                    <table class="table table-sm mb-0">
-                        <tr>
-                            <th class="text-muted w-25">Bodega:</th>
-                            <td>{{ purchase.warehouse.name }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-muted">Referencia:</th>
-                            <td>{{ purchase.reference_number|default:"—" }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-muted">Subtotal:</th>
-                            <td>C$ {{ purchase.subtotal|intcomma }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-muted">Total:</th>
-                            <td class="fw-bold">C$ {{ purchase.total_amount|intcomma }}</td>
-                        </tr>
-                        {% if purchase.created_by %}
-                        <tr>
-                            <th class="text-muted">Creado por:</th>
-                            <td>{{ purchase.created_by.username }}</td>
-                        </tr>
-                        {% endif %}
-                    </table>
+                <div class="col-6 col-md-3">
+                    <div class="form-label small text-muted mb-1">Total</div>
+                    <div class="fw-bold text-success">C$ {{ purchase.total_amount|intcomma }}</div>
                 </div>
+                {% if purchase.notes %}
+                <div class="col-12">
+                    <div class="form-label small text-muted mb-1">Notas</div>
+                    <div>{{ purchase.notes|linebreaksbr }}</div>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
 
-    <div class="card mt-3">
-        <div class="card-header">
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center gap-2">
             <h5 class="mb-0">Ingredientes de la Compra</h5>
+            <span class="badge bg-secondary">{{ items|length }}</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table class="table table-sm table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Ingrediente</th>
@@ -176,19 +131,8 @@
         </div>
     </div>
 
-    {% if purchase.notes %}
-    <div class="card mt-3">
-        <div class="card-header">
-            <h5 class="mb-0">Notas</h5>
-        </div>
-        <div class="card-body">
-            <p class="mb-0">{{ purchase.notes|linebreaks }}</p>
-        </div>
-    </div>
-    {% endif %}
-
     {% if movements %}
-    <div class="card mt-3">
+    <div class="card">
         <div class="card-header">
             <h5 class="mb-0">Movimientos de Inventario</h5>
         </div>

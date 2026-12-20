@@ -60,7 +60,7 @@
         columns: [
             { name: 'Nombre', id: 'name', sort: { enabled: true } },
             {
-                name: 'Stock',
+                name: 'Existencia',
                 id: 'stock',
                 sort: { enabled: true },
                 formatter: function(cell) {
@@ -92,9 +92,9 @@
                     return url.toString();
                 }
             },
-            summary: true,
-            labels: { first: '«', last: '»', prev: '‹', next: '›' }
-        }
+            summary: true
+        },
+        language: GridUtils.language()
     }).render(container);
 
     grid.on('ready', function() {
@@ -114,7 +114,7 @@
                 iframe.srcdoc = html;
             })
             .catch(function(err) {
-                console.error('Error loading report:', err);
+                console.error('Error al cargar reporte:', err);
             });
     });
 

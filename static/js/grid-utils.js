@@ -6,6 +6,37 @@
 const GridUtils = window.GridUtils || {};
 
 /**
+ * Textos en español para la interfaz de GridJS.
+ * @param {string} [placeholder] - Texto del campo de búsqueda
+ */
+GridUtils.language = function(placeholder) {
+    return {
+        search: { placeholder: placeholder || 'Buscar...' },
+        sort: {
+            sortAsc: 'Ordenar de forma ascendente',
+            sortDesc: 'Ordenar de forma descendente'
+        },
+        pagination: {
+            previous: 'Anterior',
+            next: 'Siguiente',
+            navigate: function(page, pages) {
+                return 'Página ' + page + ' de ' + pages;
+            },
+            page: function(page) {
+                return 'Página ' + page;
+            },
+            showing: 'Mostrando',
+            of: 'de',
+            to: 'a',
+            results: 'resultados'
+        },
+        loading: 'Cargando...',
+        noRecordsFound: 'No se encontraron resultados',
+        error: 'Ocurrió un error al cargar los datos'
+    };
+};
+
+/**
  * Show loading spinner in container.
  */
 GridUtils.showLoading = function(containerId) {

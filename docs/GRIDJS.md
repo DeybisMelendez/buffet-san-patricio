@@ -252,47 +252,30 @@ new gridjs.Grid({
 
 ## Configuración de Columnas
 
-### ⚠️ No usar la opción `language`
+### Idioma en español
 
-La opción `language` de GridJS **rompe el plugin de búsqueda** cuando se usa con
-`search: { enabled: true }`. El error que aparece en la consola es:
-
-```
-Uncaught TypeError: String.prototype.search called on null or undefined
-```
-
-Ocurre con cualquier valor (`'es-ES'`, `'es'`, `'en'`): el traductor interno de
-GridJS no encuentra las claves esperadas y el `input` de búsqueda se queda en
-estado `Loading...` sin llegar a renderizar la tabla.
-
-**Solución:** omitir `language` y traducir los rótulos que interesen mediante las
-opciones propias de cada componente:
+La versión de GridJS del proyecto no usa `pagination.labels`; los textos de la
+interfaz (buscador, paginación, carga, sin resultados y errores) se traducen con
+la opción `language`. Usar el helper compartido `GridUtils.language`:
 
 ```javascript
 const grid = new gridjs.Grid({
     columns: [ /* ... */ ],
     server: { /* ... */ },
-    search: {
-        enabled: true,
-        placeholder: 'Buscar factura o cliente...'
-    },
+    search: { enabled: true },
     sort: { enabled: true },
     pagination: {
         enabled: true,
         limit: 25,
-        summary: true,
-        labels: {
-            first: '«',
-            last: '»',
-            prev: '‹',
-            next: '›',
-            of: 'de',
-            showing: 'Mostrando',
-            results: 'resultados'
-        }
-    }
+        summary: true
+    },
+    language: GridUtils.language('Buscar factura...')
 }).render(document.getElementById('grid-container'));
 ```
+
+`GridUtils.language(placeholder)` devuelve los textos en español y acepta un
+placeholder opcional para el buscador. Evita pasar un string como `'es-ES'`:
+debe ser un objeto de traducciones.
 
 ### Nombres y IDs
 

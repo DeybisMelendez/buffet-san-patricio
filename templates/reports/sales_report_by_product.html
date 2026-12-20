@@ -150,33 +150,9 @@
                     return appendParam(url, 'offset', page * limit);
                 }
             },
-            summary: true,
-            labels: { first: '«', last: '»', prev: '‹', next: '›' }
+            summary: true
         },
-        language: {
-            search: { placeholder: 'Buscar producto...' },
-            sort: {
-                sortAsc: 'Ordenar de forma ascendente',
-                sortDesc: 'Ordenar de forma descendente'
-            },
-            pagination: {
-                previous: 'Anterior',
-                next: 'Siguiente',
-                navigate: function(page, pages) {
-                    return 'Página ' + page + ' de ' + pages;
-                },
-                page: function(page) {
-                    return 'Página ' + page;
-                },
-                showing: 'Mostrando',
-                of: 'de',
-                to: 'a',
-                results: 'resultados'
-            },
-            loading: 'Cargando...',
-            noRecordsFound: 'No se encontraron productos',
-            error: 'Ocurrió un error al cargar los datos'
-        }
+        language: GridUtils.language('Buscar producto...')
     }).render(container);
 
     GridUtils.addToolbar('grid-toolbar', 'sales_by_product', 'ventas_por_producto');

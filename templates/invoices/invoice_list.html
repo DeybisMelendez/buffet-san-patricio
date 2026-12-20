@@ -163,9 +163,9 @@
                     return url.toString();
                 }
             },
-            summary: true,
-            labels: { first: '«', last: '»', prev: '‹', next: '›' }
-        }
+            summary: true
+        },
+        language: GridUtils.language()
     }).render(container);
 
     grid.on('ready', function() {

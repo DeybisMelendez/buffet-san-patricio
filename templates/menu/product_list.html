@@ -7,6 +7,36 @@
     .gridjs-wrapper { box-shadow: none; }
     .gridjs-table { width: 100%; }
 
+    /* Listado compacto: filas, cabecera y controles con menos aire */
+    .product-grid-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.5rem;
+    }
+    .product-grid-card > #grid-toolbar { display: none; }
+    /* La toolbar que inserta GridUtils queda en la misma fila del buscador */
+    .product-grid-card > .d-flex { order: 2; flex-shrink: 0; margin-bottom: 0.5rem !important; }
+    /* Aplana los contenedores de GridJS para compartir fila con la toolbar */
+    #product-grid,
+    #product-grid .gridjs-container { display: contents; font-size: 0.875rem; }
+    #product-grid .gridjs-head {
+        order: 1;
+        flex: 1 1 200px;
+        width: auto;
+        margin-bottom: 0.5rem;
+        padding: 0;
+    }
+    #product-grid .gridjs-head:after { display: none; }
+    #product-grid .gridjs-search { float: none; }
+    #product-grid .gridjs-search-input { width: 100%; max-width: 260px; font-size: 0.875rem; }
+    #product-grid .gridjs-wrapper { order: 3; flex: 0 0 100%; width: 100%; }
+    #product-grid .gridjs-footer { order: 4; flex: 0 0 100%; width: 100%; padding: 0.4rem 0.6rem; }
+    #product-grid .gridjs-th,
+    #product-grid .gridjs-td { padding: 0.35rem 0.6rem; }
+    #product-grid .gridjs-pagination .gridjs-pages button { padding: 0.2rem 0.55rem; }
+    #product-grid .gridjs-pagination .gridjs-summary { margin-top: 2px; }
+
     @media (max-width: 767.98px) {
         #product-grid .gridjs-th:nth-child(1),
         #product-grid .gridjs-td:nth-child(1),
@@ -22,17 +52,17 @@
 {% block body %}
     <div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h1 class="h3 mb-0">
-                <i class="material-icons">inventory_2</i> Listado de Productos
-            </h1>
+            <h4 class="mb-0">
+                <span class="material-icons">inventory_2</span> Listado de Productos
+            </h4>
             <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
                 <a href="{% url 'product_create' %}" class="btn btn-primary">
-                    <i class="material-icons">add</i> Nuevo Producto
+                    <span class="material-icons">add</span> Nuevo Producto
                 </a>
             </div>
         </div>
         <div class="card">
-            <div class="card-body">
+            <div class="card-body product-grid-card p-2 p-md-3">
                 <div id="grid-toolbar"></div>
                 <div id="product-grid"></div>
             </div>
@@ -85,12 +115,12 @@
                 formatter: function(cell, row) {
                     var id = row.cells[0].data;
                     return gridjs.html(
-                        '<div class="btn-group" role="group">' +
-                        '<a href="/menu/products/' + id + '/recipes/" class="btn btn-info btn-sm" title="Receta">' +
+                        '<div class="btn-group btn-group-sm" role="group">' +
+                        '<a href="/menu/products/' + id + '/recipes/" class="btn btn-info" title="Receta">' +
                         '<i class="material-icons" style="font-size:1rem;">description</i></a>' +
-                        '<a href="/menu/products/' + id + '/edit/" class="btn btn-secondary btn-sm" title="Editar">' +
+                        '<a href="/menu/products/' + id + '/edit/" class="btn btn-secondary" title="Editar">' +
                         '<i class="material-icons" style="font-size:1rem;">edit</i></a>' +
-                        '<a href="/menu/products/' + id + '/delete/" class="btn btn-danger btn-sm" title="Eliminar">' +
+                        '<a href="/menu/products/' + id + '/delete/" class="btn btn-danger" title="Eliminar">' +
                         '<i class="material-icons" style="font-size:1rem;">delete</i></a>' +
                         '</div>'
                     );
@@ -116,6 +146,7 @@
         },
         search: {
             enabled: true,
+            placeholder: 'Buscar producto...',
             server: {
                 url: function(prev, keyword) {
                     return appendParam(prev, 'search', keyword);
@@ -147,33 +178,9 @@
                     return appendParam(url, 'offset', page * limit);
                 }
             },
-            summary: true,
-            labels: { first: '«', last: '»', prev: '‹', next: '›' }
+            summary: true
         },
-        language: {
-            search: { placeholder: 'Buscar producto...' },
-            sort: {
-                sortAsc: 'Ordenar de forma ascendente',
-                sortDesc: 'Ordenar de forma descendente'
-            },
-            pagination: {
-                previous: 'Anterior',
-                next: 'Siguiente',
-                navigate: function(page, pages) {
-                    return 'Página ' + page + ' de ' + pages;
-                },
-                page: function(page) {
-                    return 'Página ' + page;
-                },
-                showing: 'Mostrando',
-                of: 'de',
-                to: 'a',
-                results: 'resultados'
-            },
-            loading: 'Cargando...',
-            noRecordsFound: 'No se encontraron productos',
-            error: 'Ocurrió un error al cargar los datos'
-        }
+        language: GridUtils.language('Buscar producto...')
     }).render(container);
 
     GridUtils.addToolbar('grid-toolbar', 'product-grid', 'productos');

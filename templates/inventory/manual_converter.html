@@ -189,7 +189,7 @@
                     hasInput = true;
                     if (qty > stock) {
                         e.preventDefault();
-                        alert('Stock insuficiente para ' + option.text.split(' (')[0] +
+                        alert('Existencia insuficiente para ' + option.text.split(' (')[0] +
                               '. Tienes ' + stock + ' ' + (option.dataset.unit || '') + '.');
                         return;
                     }

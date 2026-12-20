@@ -144,7 +144,7 @@
                                                 data-ingredient-stock="{{ ing.stock_quantity }}"
                                                 title="{{ ing.name }}">
                                             <span class="ingredient-name">{{ ing.name }}</span>
-                                            <span class="stock-label mt-1">Stock: {{ ing.stock_quantity|floatformat:2 }} {{ ing.unit }}</span>
+                                            <span class="stock-label mt-1">Existencia: {{ ing.stock_quantity|floatformat:2 }} {{ ing.unit }}</span>
                                         </button>
                                     </div>
                                 {% endfor %}
@@ -204,7 +204,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="text-body-secondary mb-3">
-                        Stock actual: <strong id="modal-ingredient-stock">0</strong>
+                        Existencia actual: <strong id="modal-ingredient-stock">0</strong>
                     </p>
                     <!-- Cantidad (solo lectura, se cambia con el teclado numerico) -->
                     <div class="text-center mb-3">
@@ -1050,7 +1050,7 @@
 
             var stockLine = document.createElement('div');
             stockLine.className = 'summary-detail ' + (newStock < 0 ? 'summary-stock-negative' : 'summary-stock-positive');
-            stockLine.textContent = 'Stock: ' + formatQty(ing.stock) + ' → ' + formatQty(newStock) + ' ' + ing.unit;
+            stockLine.textContent = 'Existencia: ' + formatQty(ing.stock) + ' → ' + formatQty(newStock) + ' ' + ing.unit;
 
             info.appendChild(name);
             info.appendChild(detail);
@@ -1362,7 +1362,7 @@
                     document.getElementById('new-supplier-phone').value = '';
                     document.getElementById('new-supplier-email').value = '';
                 } else {
-                    alert('Error al crear proveedor: ' + (data.error || 'Unknown error'));
+                    alert('Error al crear proveedor: ' + (data.error || 'Error desconocido'));
                 }
             })
             .catch(function(err) {

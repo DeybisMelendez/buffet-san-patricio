@@ -7,6 +7,15 @@
     .gridjs-wrapper { box-shadow: none; }
     .gridjs-table { width: 100%; }
 
+    /* Listado compacto: filas, controles y tarjetas con menos aire */
+    #grid-container .gridjs-container { font-size: 0.875rem; }
+    #grid-container .gridjs-th,
+    #grid-container .gridjs-td { padding: 0.35rem 0.6rem; }
+    #grid-container .gridjs-footer { padding: 0.4rem 0.6rem; }
+    #grid-container .gridjs-pagination .gridjs-pages button { padding: 0.2rem 0.55rem; }
+    #grid-container .gridjs-pagination .gridjs-summary { margin-top: 2px; }
+    #grid-toolbar .d-flex { margin-bottom: 0.5rem !important; }
+
     @media (max-width: 767.98px) {
         #grid-container .gridjs-th:nth-child(2),
         #grid-container .gridjs-td:nth-child(2),
@@ -22,34 +31,34 @@
 {% block body %}
     <div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h1 class="h3 mb-0">
-                <i class="material-icons">kitchen</i> Listado de Ingredientes
-            </h1>
+            <h4 class="mb-0">
+                <span class="material-icons">kitchen</span> Listado de Ingredientes
+            </h4>
             <div class="d-grid d-sm-flex gap-2 flex-grow-1 flex-sm-grow-0">
                 <a href="{% url 'ingredient_create' %}" class="btn btn-primary">
-                    <i class="material-icons">add</i> Nuevo Ingrediente
+                    <span class="material-icons">add</span> Nuevo Ingrediente
                 </a>
             </div>
         </div>
-        <div class="card mb-3">
-            <div class="card-header">
-                <h5 class="mb-0">Filtros</h5>
+        <div class="card mb-2">
+            <div class="card-header py-2">
+                <h6 class="mb-0">Filtros</h6>
             </div>
-            <div class="card-body">
+            <div class="card-body py-2">
                 <form method="get" id="filter-form">
-                    <div class="row g-3 align-items-end">
+                    <div class="row g-2 align-items-end">
                         <div class="col-md-6">
-                            <label for="search" class="form-label">Buscar ingrediente</label>
+                            <label for="search" class="form-label small mb-1">Buscar ingrediente</label>
                             <input type="text"
                                    id="search"
                                    name="search"
                                    value="{{ search|default:'' }}"
-                                   class="form-control"
+                                   class="form-control form-control-sm"
                                    placeholder="Nombre del ingrediente...">
                         </div>
                         <div class="col-md-4">
-                            <label for="warehouse" class="form-label">Almacén</label>
-                            <select id="warehouse" name="warehouse" class="form-select">
+                            <label for="warehouse" class="form-label small mb-1">Almacén</label>
+                            <select id="warehouse" name="warehouse" class="form-select form-select-sm">
                                 <option value="">Todos los almacenes</option>
                                 {% for w in warehouses %}
                                     <option value="{{ w.id }}"
@@ -60,8 +69,8 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label for="ingredient_type" class="form-label">Tipo</label>
-                            <select id="ingredient_type" name="ingredient_type" class="form-select">
+                            <label for="ingredient_type" class="form-label small mb-1">Tipo</label>
+                            <select id="ingredient_type" name="ingredient_type" class="form-select form-select-sm">
                                 <option value="">Todos los tipos</option>
                                 {% for type_code, type_name in ingredient_types %}
                                     <option value="{{ type_code }}"
@@ -72,7 +81,7 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <button type="submit" class="btn btn-primary w-100">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
                                 <i class="material-icons">search</i> Filtrar
                             </button>
                         </div>
@@ -88,7 +97,7 @@
             </div>
         </div>
         <div class="card">
-            <div class="card-body">
+            <div class="card-body p-2 p-md-3">
                 <div id="grid-toolbar"></div>
                 <div id="grid-container"></div>
             </div>
@@ -133,7 +142,7 @@
             { name: 'Unidad', id: 'unit', sort: { enabled: true } },
             { name: 'Almacén', id: 'warehouse', sort: { enabled: true } },
             {
-                name: 'Stock',
+                name: 'Existencia',
                 id: 'stock',
                 sort: { enabled: true },
                 formatter: function(cell) {
@@ -147,10 +156,10 @@
                 formatter: function(cell, row) {
                     var id = row.cells[0].data;
                     return gridjs.html(
-                        '<div class="btn-group" role="group">' +
-                        '<a href="/inventory/ingredients/' + id + '/edit/" class="btn btn-secondary btn-sm" title="Editar">' +
+                        '<div class="btn-group btn-group-sm" role="group">' +
+                        '<a href="/inventory/ingredients/' + id + '/edit/" class="btn btn-secondary" title="Editar">' +
                         '<i class="material-icons" style="font-size:1rem;">edit</i></a>' +
-                        '<a href="/inventory/ingredients/' + id + '/delete/" class="btn btn-danger btn-sm" title="Eliminar">' +
+                        '<a href="/inventory/ingredients/' + id + '/delete/" class="btn btn-danger" title="Eliminar">' +
                         '<i class="material-icons" style="font-size:1rem;">delete</i></a>' +
                         '</div>'
                     );
@@ -181,9 +190,9 @@
                     return url.toString();
                 }
             },
-            summary: true,
-            labels: { first: '«', last: '»', prev: '‹', next: '›' }
-        }
+            summary: true
+        },
+        language: GridUtils.language()
     }).render(container);
 
     grid.on('ready', function() {

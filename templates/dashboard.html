@@ -1,10 +1,10 @@
 {% extends "layout.html" %}
 {% load humanize %}
-{% block title %}Dashboard - Resumen General{% endblock %}
+{% block title %}Panel - Resumen General{% endblock %}
 {% block body %}
     <div>
         <h1 class="h3 mb-1">
-            <i class="material-icons">dashboard</i> Dashboard - Resumen General
+            <i class="material-icons">dashboard</i> Panel - Resumen General
         </h1>
         <p class="text-body-secondary mb-4">
             Resumen visual adaptado a tu rol:
@@ -47,7 +47,7 @@
                     <div class="card text-center h-100 border-danger">
                         <div class="card-body d-flex flex-column justify-content-center align-items-center">
                             <div class="h1 text-danger mb-2">{{ low_stock_count }}</div>
-                            <h5 class="card-title text-body-secondary">Ingredientes con Stock Bajo</h5>
+                            <h5 class="card-title text-body-secondary">Ingredientes con Existencia Baja</h5>
                         </div>
                     </div>
                 </div>
@@ -87,7 +87,7 @@
                 <div class="col-12 col-lg-6">
                     <div class="card h-100">
                         <div class="card-header">
-                            <h5 class="mb-0">Ingredientes con Stock Bajo</h5>
+                            <h5 class="mb-0">Ingredientes con Existencia Baja</h5>
                         </div>
                         <div class="card-body">
                             <div style="position: relative; height: 300px;">
@@ -116,7 +116,7 @@
         {% if not sales_labels and not area_labels and not stock_labels and not orders_labels %}
             <div class="card">
                 <div class="card-body text-center">
-                    <p class="mb-0">No hay datos disponibles para mostrar en el dashboard con tu rol actual.</p>
+                    <p class="mb-0">No hay datos disponibles para mostrar en el panel con tu rol actual.</p>
                 </div>
             </div>
         {% endif %}
@@ -217,7 +217,7 @@
                 data: {
                      labels: JSON.parse(document.getElementById('stock-labels').textContent),
                     datasets: [{
-                        label: 'Stock Actual',
+                        label: 'Existencia Actual',
                          data: JSON.parse(document.getElementById('stock-data').textContent),
                         backgroundColor: [
                             'rgba(255, 99, 132, 0.7)',
