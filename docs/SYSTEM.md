@@ -957,6 +957,9 @@ python manage.py collectstatic
 
 El archivo `db.sqlite3` contiene todos los datos. Respaldar regularmente.
 
+Para reiniciar la base desde cero con los datos maestros iniciales, ver
+[RESET_DB.md](RESET_DB.md).
+
 ### Usuario Administrador
 
 El usuario `admin` es el superusuario principal del sistema y el único acceso

@@ -1,0 +1,914 @@
+[
+{
+  "model": "orders.dispatcharea",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Cocina"
+  }
+},
+{
+  "model": "orders.warehouse",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Bodega Principal"
+  }
+},
+{
+  "model": "orders.productcategory",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Pollos"
+  }
+},
+{
+  "model": "orders.productcategory",
+  "pk": 2,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Cerdos"
+  }
+},
+{
+  "model": "orders.productcategory",
+  "pk": 3,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Res"
+  }
+},
+{
+  "model": "orders.productcategory",
+  "pk": 4,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Bebidas"
+  }
+},
+{
+  "model": "orders.productcategory",
+  "pk": 5,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extras"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "1"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 2,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "2"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 3,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "3"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 4,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "4"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 5,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "5"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 6,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "6"
+  }
+},
+{
+  "model": "orders.table",
+  "pk": 7,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "PEYA"
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Pollo Entero Rostizado",
+    "category": 1,
+    "dispatch_area": 1,
+    "price": "400.00",
+    "sort_order": 30
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 2,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Pollo Medio Rostizado",
+    "category": 1,
+    "dispatch_area": 1,
+    "price": "200.00",
+    "sort_order": 40
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 3,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosas Coca 355ml",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 60
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 4,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Coca 2Lt Desechable",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "70.00",
+    "sort_order": 80
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 5,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra Ensalada Coleslaw",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 190
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 6,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Pollo Entero Asados",
+    "category": 1,
+    "dispatch_area": 1,
+    "price": "340.00",
+    "sort_order": 10
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 7,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Pollo Medio Asados",
+    "category": 1,
+    "dispatch_area": 1,
+    "price": "170.00",
+    "sort_order": 20
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 8,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Coca 3Lt Desechable",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "100.00",
+    "sort_order": 90
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 9,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Coca 12onz Vidrio",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "20.00",
+    "sort_order": 50
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 10,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Coca 1Lt Desechable",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "40.00",
+    "sort_order": 70
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 11,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugo Hi-C 250ML",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 100
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 12,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Agua Alpina 600Ml",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 110
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 13,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugo Hi-C 2LT",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "70.00",
+    "sort_order": 270
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 14,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Carne Asada",
+    "category": 3,
+    "dispatch_area": 1,
+    "price": "220.00",
+    "sort_order": 140
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 15,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Churrasco de Res",
+    "category": 3,
+    "dispatch_area": 1,
+    "price": "260.00",
+    "sort_order": 170
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 16,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Cerdo Asado",
+    "category": 2,
+    "dispatch_area": 1,
+    "price": "180.00",
+    "sort_order": 160
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 17,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Puyazo Asado",
+    "category": 3,
+    "dispatch_area": 1,
+    "price": "300.00",
+    "sort_order": 150
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 18,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Enchilada",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "60.00",
+    "sort_order": 180
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 19,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "TACOS FRITOS",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "60.00",
+    "sort_order": 290
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 20,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "TORTA DE PAPAS",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "60.00",
+    "sort_order": 310
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 21,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "TAJADA CON QUESO",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "60.00",
+    "sort_order": 300
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 22,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra Gallo pinto",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 200
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 23,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra Tajada",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "20.00",
+    "sort_order": 120
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 24,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugos Naturales Vaso",
+    "category": 4,
+    "dispatch_area": 1,
+    "price": "40.00",
+    "sort_order": 280
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 25,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Tortilla 3x 10C$",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "10.00",
+    "sort_order": 130
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 26,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra Maduro",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 210
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 27,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Fresco de Cacao",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "50.00",
+    "sort_order": 260
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 28,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra de Queso",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "40.00",
+    "sort_order": 250
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 29,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra de Pico de Gallo x3",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "20.00",
+    "sort_order": 240
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 30,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra de Ensalada Criolla",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "30.00",
+    "sort_order": 220
+  }
+},
+{
+  "model": "orders.product",
+  "pk": 31,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Extra de Papas",
+    "category": 5,
+    "dispatch_area": 1,
+    "price": "60.00",
+    "sort_order": 230
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Pollo Crudo",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 2,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Bambucha Pequeña",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 7,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Vidrio Coca Cola 12onz 354ML",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 8,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Lata Coca Cola Negra",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 9,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Negra Coca Cola 1 LT PET",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 10,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Negra Coca Cola 2 LT PET",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 11,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Gaseosa Negra Coca Cola 3 LT PET",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 12,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugo HI-C 250 ML",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 13,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Agua Alpina 600 ML",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 14,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Tajada Bolsas 1pz",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 15,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugo Te 1lt Limon",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 16,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Papa Bolsa Cruda",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 17,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Tira de Res",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 18,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Tira de Cerdo",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 19,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Tira de Churrasco",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 20,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugo Refresco Bolsa",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 21,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Jugo Refresco Cacao",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 22,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "GalloPinto Bolsa",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "lb",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 23,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Papas Cruda Para Asar",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 24,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Porcion de Queso",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 25,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Ensalada Coleslaw",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 26,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Enchilada",
+    "ingredient_type": "MATERIA_PRIMA",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 27,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Tacos x2",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.ingredient",
+  "pk": 28,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "Platano Maduro",
+    "ingredient_type": "PROCESADO",
+    "stock_quantity": "0.00",
+    "unit": "und",
+    "warehouse": 1
+  }
+},
+{
+  "model": "orders.supplier",
+  "pk": 1,
+  "fields": {
+    "is_deleted": false,
+    "deleted_at": null,
+    "name": "FELIX COMPRAS",
+    "contact_name": "",
+    "phone": "",
+    "email": "",
+    "address": "",
+    "created_at": "2026-11-30T18:36:52.805Z"
+  }
+},
+{
+  "model": "billing.businessprofile",
+  "pk": 1,
+  "fields": {
+    "name": "Asados Km9",
+    "logo": "",
+    "ruc": "001-180870-0062V",
+    "address": "Km9 Carretera Nueva Leon, Asados Km9",
+    "phone": "+505 7850 4931",
+    "email": "info@asadoskm9.com",
+    "slogan": "Tu mejor opción en asados",
+    "exchange_rate": "36.0000",
+    "updated_at": "2026-12-11T21:14:25.511Z"
+  }
+},
+{
+  "model": "billing.issuerprofile",
+  "pk": 1,
+  "fields": {
+    "name": "Alphatech",
+    "logo": "issuer_logos/Sin_título.jpeg",
+    "ruc": "",
+    "address": "Barrio San Sebastian, donde fue COSEP 2c N. 1/2c O.",
+    "phone": "+505 5502 5301",
+    "email": "",
+    "slogan": "Tu mejor opción en asados",
+    "currency_code": "C$",
+    "invoice_prefix": "ceibita-",
+    "payment_days": 30,
+    "notice_days": 5,
+    "default_notes": "",
+    "client_name": "Buffet San Patricio",
+    "client_contact_name": "",
+    "client_ruc": "",
+    "client_address": "",
+    "client_phone": "",
+    "client_email": "",
+    "system_name": "Comanda Ceibita",
+    "service_description": "",
+    "monthly_amount": "2000.00",
+    "updated_at": "2026-12-11T21:16:26.123Z"
+  }
+},
+{
+  "model": "billing.bankaccount",
+  "pk": 1,
+  "fields": {
+    "bank_name": "BAC",
+    "account_holder": "Deybis Antonio Melendez Vargas",
+    "account_number": "373693340",
+    "account_type": "BANCO",
+    "notes": "",
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-12-11T21:16:42.489Z"
+  }
+}
+]
