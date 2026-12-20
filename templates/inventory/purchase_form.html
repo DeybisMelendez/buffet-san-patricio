@@ -29,12 +29,16 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-12 col-md-4">
-                            <label for="supplier" class="form-label">Proveedor *</label>
+                            <label for="supplier-display" class="form-label">Proveedor *</label>
+                            <input type="hidden" name="supplier" id="supplier" value="">
                             <div class="input-group">
-                                <select name="supplier" id="supplier" class="form-select" required>
-                                    <option value="">Seleccione un proveedor...</option>
-                                    {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
-                                </select>
+                                <button type="button"
+                                        id="supplier-display"
+                                        class="btn btn-outline-secondary selector-display flex-grow-1 d-flex justify-content-between align-items-center gap-2 text-start"
+                                        data-placeholder="Seleccione un proveedor...">
+                                    <span data-selector-text class="text-body-secondary">Seleccione un proveedor...</span>
+                                    <span class="material-icons">arrow_drop_down</span>
+                                </button>
                                 <button type="button"
                                         class="btn btn-outline-primary"
                                         data-bs-toggle="modal"
@@ -45,18 +49,26 @@
                             </div>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
-                            <label for="warehouse" class="form-label">Bodega *</label>
-                            <select name="warehouse" id="warehouse" class="form-select" required>
-                                <option value="">Seleccione una bodega...</option>
-                                {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
-                            </select>
+                            <label for="warehouse-display" class="form-label">Bodega *</label>
+                            <input type="hidden" name="warehouse" id="warehouse" value="">
+                            <button type="button"
+                                    id="warehouse-display"
+                                    class="btn btn-outline-secondary selector-display w-100 d-flex justify-content-between align-items-center gap-2 text-start"
+                                    data-placeholder="Seleccione una bodega...">
+                                <span data-selector-text class="text-body-secondary">Seleccione una bodega...</span>
+                                <span class="material-icons">arrow_drop_down</span>
+                            </button>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
-                            <label for="purchase_type" class="form-label">Tipo de Compra</label>
-                            <select name="purchase_type" id="purchase_type" class="form-select">
-                                <option value="CASH">Contado</option>
-                                <option value="CREDIT">Crédito</option>
-                            </select>
+                            <label for="purchase_type-display" class="form-label">Tipo de Compra</label>
+                            <input type="hidden" name="purchase_type" id="purchase_type" value="CASH">
+                            <button type="button"
+                                    id="purchase_type-display"
+                                    class="btn btn-outline-secondary selector-display w-100 d-flex justify-content-between align-items-center gap-2 text-start"
+                                    data-placeholder="Contado">
+                                <span data-selector-text>Contado</span>
+                                <span class="material-icons">arrow_drop_down</span>
+                            </button>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3">
                             <label for="order_date" class="form-label">Fecha</label>
@@ -306,6 +318,117 @@
             </div>
         </div>
     </div>
+    <!-- ==================== Modales de selección ==================== -->
+    <div class="modal fade"
+         id="supplierModal"
+         tabindex="-1"
+         aria-labelledby="supplierModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="supplierModalLabel">Proveedor</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2" id="supplierOptions">
+                        {% for s in suppliers %}
+                            <div class="col-12 col-md-6">
+                                <button type="button"
+                                        class="btn btn-outline-secondary w-100 selector-option"
+                                        data-value="{{ s.id }}">{{ s.name }}</button>
+                            </div>
+                        {% empty %}
+                            <div class="col-12">
+                                <p class="text-body-secondary mb-0" id="supplier-empty">No hay proveedores registrados.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade"
+         id="warehouseModal"
+         tabindex="-1"
+         aria-labelledby="warehouseModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="warehouseModalLabel">Bodega</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2" id="warehouseOptions">
+                        {% for w in warehouses %}
+                            <div class="col-12 col-md-6">
+                                <button type="button"
+                                        class="btn btn-outline-secondary w-100 selector-option"
+                                        data-value="{{ w.id }}">{{ w.name }}</button>
+                            </div>
+                        {% empty %}
+                            <div class="col-12">
+                                <p class="text-body-secondary mb-0">No hay bodegas registradas.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade"
+         id="purchaseTypeModal"
+         tabindex="-1"
+         aria-labelledby="purchaseTypeModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="purchaseTypeModalLabel">Tipo de Compra</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2" id="purchaseTypeOptions">
+                        <div class="col-12 col-md-6">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 selector-option"
+                                    data-value="CASH">Contado</button>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100 selector-option"
+                                    data-value="CREDIT">Crédito</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="modal fade" id="newSupplierModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -354,6 +477,21 @@
 {% endblock %}
 {% block extra_css %}
     <style>
+    /* Selectores con modal: mismo alto tactil que el resto del sistema */
+    .selector-display {
+        min-height: 3rem;
+    }
+
+    .selector-display .material-icons {
+        font-size: 1.5rem;
+    }
+
+    .selector-option {
+        min-height: 3rem;
+        font-size: 1rem;
+        white-space: normal;
+    }
+
     /* Resumen lateral pegajoso al hacer scroll (solo en pantallas grandes) */
     .summary-sticky {
         top: 5rem;
@@ -475,6 +613,26 @@
 
     var currentIngredientId = null;
     var qtyModalInstance = null;
+    var selectorConfigs = {
+        supplier: {
+            modalId: 'supplierModal',
+            optionsId: 'supplierOptions',
+            hiddenId: 'supplier',
+            displayId: 'supplier-display'
+        },
+        warehouse: {
+            modalId: 'warehouseModal',
+            optionsId: 'warehouseOptions',
+            hiddenId: 'warehouse',
+            displayId: 'warehouse-display'
+        },
+        purchase_type: {
+            modalId: 'purchaseTypeModal',
+            optionsId: 'purchaseTypeOptions',
+            hiddenId: 'purchase_type',
+            displayId: 'purchase_type-display'
+        }
+    };
     /* Indica si el usuario ya tecleo un numero en el teclado del modal.
        Sirve para que el primer toque reemplace el valor previo en lugar de concatenarlo. */
     var qtyUserTyped = false;
@@ -498,6 +656,79 @@
 
     function formatMoney(value) {
         return 'C$ ' + parseFloat(value || 0).toFixed(2);
+    }
+
+    /**
+     * Marca la opcion activa dentro del modal de seleccion.
+     */
+    function markSelectedOption(optionsId, value) {
+        var optionsEl = document.getElementById(optionsId);
+        if (!optionsEl) {
+            return;
+        }
+        optionsEl.querySelectorAll('.selector-option').forEach(function(button) {
+            var selected = button.dataset.value === String(value);
+            button.classList.toggle('btn-primary', selected);
+            button.classList.toggle('btn-outline-secondary', !selected);
+        });
+    }
+
+    /**
+     * Actualiza el input oculto y el texto visible del selector.
+     */
+    function setSelectorValue(key, value, label) {
+        var config = selectorConfigs[key];
+        var hidden = document.getElementById(config.hiddenId);
+        var display = document.getElementById(config.displayId);
+        if (!hidden || !display) {
+            return;
+        }
+        hidden.value = value || '';
+        var text = display.querySelector('[data-selector-text]');
+        if (!text) {
+            return;
+        }
+        text.textContent = value ? (label || value) : (display.dataset.placeholder || '');
+        text.classList.toggle('text-body-secondary', !value);
+    }
+
+    /**
+     * Conecta un boton selector con su modal de opciones.
+     */
+    function initSelector(key) {
+        var config = selectorConfigs[key];
+        var modalEl = document.getElementById(config.modalId);
+        var display = document.getElementById(config.displayId);
+        if (!modalEl || !display) {
+            return;
+        }
+
+        var modalInstance = null;
+        if (typeof bootstrap !== 'undefined') {
+            modalInstance = new bootstrap.Modal(modalEl);
+        }
+
+        display.addEventListener('click', function() {
+            markSelectedOption(config.optionsId, document.getElementById(config.hiddenId).value);
+            if (modalInstance) {
+                modalInstance.show();
+            }
+        });
+
+        var optionsEl = document.getElementById(config.optionsId);
+        if (optionsEl) {
+            optionsEl.addEventListener('click', function(event) {
+                var button = event.target.closest('.selector-option');
+                if (!button) {
+                    return;
+                }
+                setSelectorValue(key, button.dataset.value, button.textContent.trim());
+                markSelectedOption(config.optionsId, button.dataset.value);
+                if (modalInstance) {
+                    modalInstance.hide();
+                }
+            });
+        }
     }
 
     /**
@@ -864,6 +1095,9 @@
             qtyModalInstance = new bootstrap.Modal(modalEl);
         }
 
+        // Selectores con modal (proveedor, bodega, tipo de compra)
+        Object.keys(selectorConfigs).forEach(initSelector);
+
         // Tarjetas de ingrediente: abrir modal de cantidad
         document.querySelectorAll('.ingredient-btn').forEach(function(button) {
             button.addEventListener('click', function() {
@@ -922,6 +1156,15 @@
         // Teclado fisico (para uso con mouse/teclado en escritorio)
         document.addEventListener('keydown', function(event) {
             if (!document.getElementById('qtyModal').classList.contains('show')) {
+                return;
+            }
+
+            // El costo se edita con el teclado normal del campo, sin pasar por el teclado de cantidad
+            if (event.target && event.target.id === 'unitCostInput') {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    applyQty();
+                }
                 return;
             }
 
@@ -1051,12 +1294,32 @@
             .then(function(response) { return response.json(); })
             .then(function(data) {
                 if (data.success) {
-                    var select = document.getElementById('supplier');
-                    var option = document.createElement('option');
-                    option.value = data.supplier.id;
-                    option.textContent = data.supplier.name;
-                    select.appendChild(option);
-                    select.value = data.supplier.id;
+                    var supplierId = String(data.supplier.id);
+                    var supplierName = data.supplier.name;
+                    var supplierOptions = document.getElementById('supplierOptions');
+                    var existingOption = null;
+                    supplierOptions.querySelectorAll('.selector-option').forEach(function(btn) {
+                        if (btn.dataset.value === supplierId) {
+                            existingOption = btn;
+                        }
+                    });
+                    if (!existingOption) {
+                        var supplierEmpty = document.getElementById('supplier-empty');
+                        if (supplierEmpty) {
+                            supplierEmpty.parentElement.remove();
+                        }
+                        var col = document.createElement('div');
+                        col.className = 'col-12 col-md-6';
+                        var optionBtn = document.createElement('button');
+                        optionBtn.type = 'button';
+                        optionBtn.className = 'btn btn-outline-secondary w-100 selector-option';
+                        optionBtn.dataset.value = supplierId;
+                        optionBtn.textContent = supplierName;
+                        col.appendChild(optionBtn);
+                        supplierOptions.appendChild(col);
+                    }
+                    setSelectorValue('supplier', supplierId, supplierName);
+                    markSelectedOption('supplierOptions', supplierId);
 
                     var modal = bootstrap.Modal.getInstance(document.getElementById('newSupplierModal'));
                     modal.hide();
